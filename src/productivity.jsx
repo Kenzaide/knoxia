@@ -1,5 +1,5 @@
 /** Phase 6: browser-local productivity screens. Reuses the existing KNOXIA design tokens and stores. */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Edit3, Plus, Trash2, Target, Sparkles, BookOpen, X, ListTodo, Settings2 } from 'lucide-react';
 import { usePlan, useNotes, useSettings } from './data.js';
@@ -10,6 +10,7 @@ import { useStudyProgress } from './progressStore.js';
 import { useMyGamification } from './gamificationStore.js';
 import { fmtTime, dayKey } from './progressCalc.js';
 import { toast } from './materials.jsx';
+import { ConfirmDialog } from './ui.jsx';
 import { useUserData } from './storage.js';
 
 const today = () => dayKey(new Date());
@@ -21,30 +22,38 @@ const Section = ({title,subtitle,action}) => <div className="section-title"><div
 const IconStat = ({icon:Icon,label,value,note,tone=''}) => <div className="stat-card"><div className={`stat-icon ${tone}`}><Icon size={18}/></div><div className="stat-copy"><span>{label}</span><strong>{value}</strong><small>{note}</small></div></div>;
 const sorted = tasks => [...tasks].sort((a,b) => a.date.localeCompare(b.date) || Number(a.done)-Number(b.done));
 
+const kindLabel = k => k === 'deadline' ? 'Deadline' : 'Study session';
+
 export function Planner() {
   const [raw,setRaw] = usePlan(); const tasks = useMemo(()=>cleanTasks(raw),[raw]);
   const [editing,setEditing] = useState(null); const [form,setForm] = useState({title:'',date:today(),kind:'study',notes:''});
-  const [filter,setFilter] = useState('Upcoming');
+  const [filter,setFilter] = useState('Upcoming'); const [removing,setRemoving] = useState(null);
+  const formRef = useRef(null);
   const reset = () => {setEditing(null);setForm({title:'',date:today(),kind:'study',notes:''});};
   const save = e => {e.preventDefault();const title=form.title.trim();if(!title){toast('Add a task title first');return;}if(!validDay(form.date)){toast('Choose a valid date');return;}
     if(editing) setRaw(a=>a.map(x=>x.id===editing?{...x,...form,title}:x));
     else setRaw(a=>[{id:`task-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,...form,title,done:false},...a]);
     toast(editing?'Task updated':'Task added');reset();};
   const change = (id,patch) => setRaw(a=>a.map(x=>x.id===id?{...x,...patch}:x));
+  const counts = {Upcoming:tasks.filter(x=>!x.done).length,Deadlines:tasks.filter(x=>x.kind==='deadline').length,Completed:tasks.filter(x=>x.done).length,All:tasks.length};
   const visible = sorted(tasks).filter(x=>filter==='All'||(filter==='Completed'?x.done:filter==='Upcoming'?!x.done:x.kind==='deadline'));
   const due = tasks.filter(x=>!x.done && x.date<today()).length;
-  return <><Section title="Study Planner" subtitle="Organize study sessions and deadlines in one place." action={<Link className="btn outline" to="/study-calendar"><CalendarDays size={16}/>Calendar view</Link>}/>
-    <div className="stats-grid compact"><IconStat icon={ListTodo} label="Total tasks" value={tasks.length} note="All scheduled"/><IconStat icon={CheckCircle2} label="Completed" value={tasks.filter(x=>x.done).length} note="Tasks finished" tone="green"/><IconStat icon={Clock3} label="Overdue" value={due} note="Unfinished deadlines" tone="orange"/></div>
-    <div className="panel" style={{marginBottom:16}}><h3>{editing?'Edit task':'Add a study task'}</h3><form onSubmit={save} className="phase6-form">
+  const startEdit = x => {setEditing(x.id);setForm({title:x.title,date:x.date,kind:x.kind,notes:x.notes});formRef.current?.scrollIntoView({behavior:'smooth',block:'center'});};
+  return <div className="planner-layout">
+    <section className="panel planner-list" aria-label="My tasks">
+      <div className="phase6-toolbar"><h3>My tasks{due>0&&<span className="status-pill overdue">{due} overdue</span>}</h3>
+        <div className="segmented" role="group" aria-label="Task filter">{Object.keys(counts).map(t=><button type="button" key={t} className={filter===t?'selected':''} aria-pressed={filter===t} onClick={()=>setFilter(t)}>{t}<em>{counts[t]}</em></button>)}</div></div>
+      {!visible.length&&<div className="empty-state compact"><ListTodo size={28}/><b>{tasks.length?'Nothing in this view':'No tasks yet'}</b><p>{tasks.length?'Try another filter above.':'Add your first study task using the form.'}</p></div>}
+      {visible.map(x=><div className={`phase6-task${x.done?' is-done':''}`} key={x.id}><input type="checkbox" aria-label={`Complete ${x.title}`} checked={x.done} onChange={()=>change(x.id,{done:!x.done})}/><div className="phase6-task-main"><b>{x.title}</b><small>{dateLabel(x.date)}{!x.done&&x.date<today()&&<span className="task-flag"> · Overdue</span>}</small>{x.notes&&<small>{x.notes}</small>}</div><span className={`task-kind ${x.kind}`}>{kindLabel(x.kind)}</span><button type="button" className="plain-icon" title="Edit task" aria-label={`Edit ${x.title}`} onClick={()=>startEdit(x)}><Edit3 size={17}/></button><button type="button" className="plain-icon" title="Delete task" aria-label={`Delete ${x.title}`} onClick={()=>setRemoving(x)}><Trash2 size={17}/></button></div>)}
+    </section>
+    <section className="panel planner-form" ref={formRef} aria-label={editing?'Edit task':'Add a study task'}><h3>{editing?'Edit task':'Add a study task'}</h3><form onSubmit={save} className="phase6-form">
       <label className="field-label">Task title<input className="field" value={form.title} maxLength={120} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="e.g. Review machine learning" required/></label>
-      <div className="phase6-fields"><label className="field-label">Scheduled date<input className="field" type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))} required/></label><label className="field-label">Type<select className="field" value={form.kind} onChange={e=>setForm(f=>({...f,kind:e.target.value}))}><option value="study">Study session</option><option value="deadline">Deadline</option></select></label></div>
+      <div className="phase6-fields"><label className="field-label">Date<input className="field" type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))} required/></label><label className="field-label">Type<select className="field" value={form.kind} onChange={e=>setForm(f=>({...f,kind:e.target.value}))}><option value="study">Study session</option><option value="deadline">Deadline</option></select></label></div>
       <label className="field-label">Notes (optional)<textarea className="field textarea" style={{minHeight:70}} maxLength={500} value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} placeholder="What needs to get done?"/></label>
       <div className="phase6-actions"><button className="btn primary" type="submit"><Check size={16}/>{editing?'Save changes':'Add task'}</button>{editing&&button('Cancel',reset,X,'outline')}</div>
-    </form></div>
-    <div className="panel"><div className="phase6-toolbar"><h3>My tasks</h3><div className="segmented" role="group" aria-label="Task filter">{['Upcoming','Deadlines','Completed','All'].map(t=><button key={t} className={filter===t?'selected':''} onClick={()=>setFilter(t)}>{t}</button>)}</div></div>
-      {!visible.length&&<p className="muted">No tasks here yet. Add a study task above to get started.</p>}
-      {visible.map(x=><div className="phase6-task" key={x.id}><input type="checkbox" aria-label={`Complete ${x.title}`} checked={x.done} onChange={()=>change(x.id,{done:!x.done})}/><div className="phase6-task-main"><b style={x.done?{textDecoration:'line-through',opacity:.65}:undefined}>{x.title}</b><small>{dateLabel(x.date)} · {x.kind==='deadline'?'Deadline':'Study session'}{!x.done&&x.date<today()?' · Overdue':''}</small>{x.notes&&<small>{x.notes}</small>}</div><button className="plain-icon" title="Edit task" aria-label={`Edit ${x.title}`} onClick={()=>{setEditing(x.id);setForm({title:x.title,date:x.date,kind:x.kind,notes:x.notes});window.scrollTo({top:0,behavior:'smooth'});}}><Edit3 size={17}/></button><button className="plain-icon" title="Delete task" aria-label={`Delete ${x.title}`} onClick={()=>{if(window.confirm(`Delete “${x.title}”?`))setRaw(a=>a.filter(y=>y.id!==x.id));}}><Trash2 size={17}/></button></div>)}
-    </div></>;
+    </form></section>
+    {removing&&<ConfirmDialog icon={Trash2} title={`Delete “${removing.title}”?`} body="This task will be removed from your planner and calendar." confirmLabel="Delete" onCancel={()=>setRemoving(null)} onConfirm={()=>{const id=removing.id;setRemoving(null);setRaw(a=>a.filter(y=>y.id!==id));if(editing===id)reset();toast('Task deleted');}}/>}
+  </div>;
 }
 
 export function StudyCalendar() {
@@ -52,10 +61,15 @@ export function StudyCalendar() {
   const y=month.getFullYear(),m=month.getMonth(),days=new Date(y,m+1,0).getDate(),offset=new Date(y,m,1).getDay();
   const day=n=>`${y}-${String(m+1).padStart(2,'0')}-${String(n).padStart(2,'0')}`;
   const changeMonth=n=>setMonth(d=>new Date(d.getFullYear(),d.getMonth()+n,1));
-  return <><Section title="Study Calendar" subtitle="Your study sessions and deadlines, organized by date." action={<Link className="btn outline" to="/study-planner"><ListTodo size={16}/>Manage tasks</Link>}/>
-    <div className="panel"><div className="phase6-calendar-head"><button className="plain-icon" onClick={()=>changeMonth(-1)} aria-label="Previous month"><ChevronLeft/></button><h3>{month.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</h3><div className="phase6-actions"><button className="btn outline" onClick={()=>{setMonth(new Date(new Date().getFullYear(),new Date().getMonth(),1));setSelected(today());}}>Today</button><button className="plain-icon" onClick={()=>changeMonth(1)} aria-label="Next month"><ChevronRight/></button></div></div>
-    <div className="phase6-calendar" role="grid" aria-label="Study calendar">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=><div className="phase6-weekday" key={d}>{d}</div>)}{Array.from({length:offset},(_,i)=><div key={`blank-${i}`} className="phase6-calendar-blank"/>)}{Array.from({length:days},(_,i)=>{const key=day(i+1),events=tasks.filter(t=>t.date===key);return <button key={key} type="button" className={`phase6-day${selected===key?' selected':''}${today()===key?' today':''}`} onClick={()=>setSelected(key)} aria-label={`${dateLabel(key)}, ${events.length} tasks`} aria-pressed={selected===key}><b>{i+1}</b><span className="phase6-dots">{events.slice(0,3).map(t=><i key={t.id} className={t.done?'done':t.kind}/>)}</span></button>})}</div></div>
-    <div className="panel" style={{marginTop:16}}><h3>{dateLabel(selected)}</h3>{tasks.filter(x=>x.date===selected).length?sorted(tasks.filter(x=>x.date===selected)).map(x=><div className="phase6-task" key={x.id}><CheckCircle2 size={17} color={x.done?'var(--green-text)':'var(--muted)'}/><div className="phase6-task-main"><b>{x.title}</b><small>{x.kind==='deadline'?'Deadline':'Study session'} · {x.done?'Completed':'Pending'}</small></div></div>):<p className="muted">Nothing scheduled on this date.</p>}<Link className="link-btn" to="/study-planner">Add or edit a task</Link></div></>;
+  const chosen=sorted(tasks.filter(x=>x.date===selected));
+  return <div className="calendar-layout">
+    <section className="panel" aria-label="Month view"><div className="phase6-calendar-head"><div className="cal-nav"><button type="button" className="plain-icon" onClick={()=>changeMonth(-1)} aria-label="Previous month"><ChevronLeft/></button><h3>{month.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</h3><button type="button" className="plain-icon" onClick={()=>changeMonth(1)} aria-label="Next month"><ChevronRight/></button></div><button type="button" className="btn outline" onClick={()=>{setMonth(new Date(new Date().getFullYear(),new Date().getMonth(),1));setSelected(today());}}>Today</button></div>
+      <div className="phase6-calendar" role="grid" aria-label="Study calendar">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=><div className="phase6-weekday" key={d}>{d}</div>)}{Array.from({length:offset},(_,i)=><div key={`blank-${i}`} className="phase6-calendar-blank"/>)}{Array.from({length:days},(_,i)=>{const key=day(i+1),events=tasks.filter(t=>t.date===key);return <button key={key} type="button" className={`phase6-day${selected===key?' selected':''}${today()===key?' today':''}`} onClick={()=>setSelected(key)} aria-label={`${dateLabel(key)}, ${events.length} tasks`} aria-pressed={selected===key}><b>{i+1}</b><span className="phase6-dots">{events.slice(0,3).map(t=><i key={t.id} className={t.done?'done':t.kind}/>)}</span></button>})}</div>
+      <ul className="cal-legend" aria-label="Legend"><li><i/>Study session</li><li><i className="deadline"/>Deadline</li><li><i className="done"/>Completed</li></ul></section>
+    <aside className="panel cal-day" aria-label="Selected day"><h3>{dateLabel(selected)}</h3><p className="muted">{chosen.length?`${chosen.length} ${chosen.length===1?'task':'tasks'} scheduled`:'Nothing scheduled'}</p>
+      {chosen.map(x=><div className="phase6-task" key={x.id}><CheckCircle2 size={17} color={x.done?'var(--green-text)':'var(--muted)'}/><div className="phase6-task-main"><b>{x.title}</b><small>{kindLabel(x.kind)} · {x.done?'Completed':'Pending'}</small></div></div>)}
+      <Link className="btn soft" to="/study-hub?tab=planner"><Plus size={16}/>Add or edit tasks</Link></aside>
+  </div>;
 }
 
 export function Notifications() {

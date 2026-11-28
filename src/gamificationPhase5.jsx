@@ -119,7 +119,7 @@ export function StreakPage() {
   const me = useProfile(); const data = usePersonActivity(me, true); const s = data.progress.streak;
   const today = dayKey(new Date()); const studied = new Set(data.progress.events.map(e=>dayKey(e.date)));
   const days = Array.from({length:28}, (_,i)=>shiftDay(today,i-27));
-  return <><SectionTitle title="Study Streaks" subtitle="Make learning a habit, one day at a time." />
+  return <>
     <div className="stats-grid compact"><Stat icon={Flame} label="Current streak" value={`${s.current} days`} note="Active through today or yesterday" tone="orange"/><Stat icon={Trophy} label="Longest streak" value={`${s.best} days`} note="Your personal best"/><Stat icon={CalendarDays} label="Study days" value={String(s.days)} note="Days with recorded activity" tone="green"/></div>
     <div className="panel gm-calendar"><h3>Last 28 days</h3><p className="muted-sm">A highlighted day means you completed a quiz, flashcard session or reviewer.</p><div className="gm-day-grid">{days.map(d=><div key={d} className={`gm-day${studied.has(d)?' done':''}${d===today?' today':''}`} title={d} aria-label={`${d}: ${studied.has(d)?'studied':'no recorded study'}`}><span>{Number(d.slice(-2))}</span>{studied.has(d)?<CheckCircle2 size={13}/>:null}</div>)}</div></div>
     <div className="panel gm-streak-tip"><Flame size={21}/><div><b>{s.current ? 'Keep your momentum going!' : 'Start your streak today!'}</b><p>Complete a quiz, finish a flashcard session or mark a reviewer complete. Studying yesterday keeps your current streak alive until the end of today.</p><Link className="link-btn" to="/progress">View study progress</Link></div></div></>;

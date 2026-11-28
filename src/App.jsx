@@ -96,7 +96,7 @@ const titleMap = {
   '/study-community':'Study Community','/study-hub':'Study Hub',
   '/dashboard':'Dashboard','/materials':'My Materials','/materials/upload':'Upload Materials',
   '/reviewers':'My Reviewers','/reviewers/create':'Create AI Reviewer','/study-companion':'Knowl · Study Companion',
-  '/flashcards':'Flashcard Library','/quizzes/create':'Create Quiz','/quizzes/attempts':'Quiz History','/feed':'Learning Feed',
+  '/flashcards':'Flashcard Library','/quizzes/create':'Create Quiz','/quizzes/ai':'AI Quizzes','/quizzes/ai/new':'Generate AI Quiz','/quizzes/attempts':'Quiz History','/feed':'Learning Feed',
   '/friends':'Friends','/study-rooms':'Study Rooms','/challenges':'Quiz Challenges',
   '/progress':'Study Progress','/leaderboards':'Leaderboards','/achievements':'Achievements & Badges','/analytics':'Learning Analytics',
   '/missions':'Challenges & Missions','/streaks':'Study Streaks',
@@ -402,6 +402,7 @@ function pageTitle(path) {
   if (path.startsWith('/profile')) return 'Profile';
   if (path.startsWith('/reviewers/')) return 'Reviewer Details / Editor';
   if (path.startsWith('/flashcards/')) return path.endsWith('/study') ? 'Flashcard Study Session' : 'Edit Deck';
+  if (path.startsWith('/quizzes/ai/')) return path.includes('/results/') ? 'AI Quiz Results' : path.includes('/retake/') ? 'Retake Missed Questions' : 'AI Quiz Session';
   if (path.startsWith('/quizzes/')) return path.endsWith('/missed') ? 'Retake Missed Questions' : path.includes('/attempts/') ? 'Quiz Results / Review' : path.endsWith('/edit') ? 'Edit Quiz' : 'Take Quiz';
   if (path.startsWith('/study-rooms/')) return path.includes('/quiz/') ? 'Group Quiz' : 'Study Room Details';
   if (path.startsWith('/challenges/')) return 'Challenge Game / Quiz Battle';
@@ -444,10 +445,11 @@ export default function App() { return <AppErrorBoundary><RouteEffects/><AppRout
 function HubSummary(){
  const pr=useStudyProgress();const [tasks]=usePlan();const minutes=Math.floor(todayStudySeconds(pr.events)/60);
  const today=new Date();const day=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
- return <div className="stats-grid compact"><StatCard label="Today's goal" value={minutes+' / 60 min'} icon={Target}/><StatCard label="Study time today" value={fmtTime(todayStudySeconds(pr.events))} icon={Clock3}/><StatCard label="Current streak" value={pr.streak.current+' days'} icon={Flame}/><StatCard label="Upcoming deadlines" value={tasks.filter(t=>!t.done&&t.kind==='deadline'&&t.date>=day).length} icon={CalendarDays}/><StatCard label="Pending tasks" value={tasks.filter(t=>!t.done).length} icon={ClipboardList}/></div>;
+ return <div className="stats-grid hub-summary"><StatCard label="Today's goal" value={minutes+' / 60 min'} icon={Target}/><StatCard label="Study time today" value={fmtTime(todayStudySeconds(pr.events))} icon={Clock3}/><StatCard label="Current streak" value={pr.streak.current+' days'} icon={Flame}/><StatCard label="Upcoming deadlines" value={tasks.filter(t=>!t.done&&t.kind==='deadline'&&t.date>=day).length} icon={CalendarDays}/><StatCard label="Pending tasks" value={tasks.filter(t=>!t.done).length} icon={ClipboardList}/></div>;
 }
 function NestedBack(){
  const {pathname:p}=useLocation();
+ if(p==='/quizzes/ai'||p.startsWith('/quizzes/ai/'))return null;
  const rules=[[/^\/materials\//,'/materials','My Materials'],[/^\/reviewers\//,'/reviewers','My Reviewers'],[/^\/flashcards\//,'/flashcards','Flashcards'],[/^\/quizzes\/attempts\//,'/quizzes/attempts','Quiz History'],[/^\/quizzes\/(?!ai$|attempts$)/,'/quizzes/ai','Quizzes'],[/^\/study-rooms\//,'/study-community?tab=rooms','Study Community'],[/^\/challenges\//,'/challenges','Challenges']];
  const match=rules.find(([pattern])=>pattern.test(p));if(!match)return null;
  if(p.endsWith('/study')&&p.startsWith('/flashcards/'))return <Link className="patch52-back" to={p.slice(0,-6)}>← Back to deck</Link>;
@@ -456,10 +458,17 @@ function NestedBack(){
 }
 function UnifiedStudyPage({hub=false}) {
  const [params,setParams]=useSearchParams();
- const tabs=hub?[['planner','Planner',ProductivityPlanner],['calendar','Calendar',StudyCalendar],['streaks','Streaks',StreakPage]]:[['feed','Learning Feed',Feed],['rooms','Study Rooms',LiveStudyRooms]];
+ // Each tab owns the page subtitle, so panes below never repeat their own heading.
+ const tabs=hub
+  ?[['planner','Planner',ClipboardList,ProductivityPlanner,'Organize study sessions and deadlines in one place.'],['calendar','Calendar',CalendarDays,StudyCalendar,'See your sessions and deadlines laid out by date.'],['streaks','Streaks',Flame,StreakPage,'Make learning a habit, one day at a time.']]
+  :[['feed','Learning Feed',MessageSquare,Feed,'See what your learning community is up to.'],['rooms','Study Rooms',UsersRound,LiveStudyRooms,'Study together in shared rooms with chat and a focus timer.']];
  const selected=tabs.find(t=>t[0]===params.get('tab'))||tabs[0];
- const Content=selected[2];
- return <><h1>{hub?'Study Hub':'Study Community'}</h1>{hub&&<HubSummary/>}<nav className="unified-study-tabs" aria-label={hub?'Study Hub sections':'Community sections'}>{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={selected[0]===id} onClick={()=>setParams(p=>{const next=new URLSearchParams(p);next.set('tab',id);return next})}>{label}</button>)}</nav><Content key={selected[0]}/></>;
+ const Content=selected[3];
+ const label=hub?'Study Hub':'Study Community';
+ return <><SectionTitle title={label} subtitle={selected[4]}/>
+  {hub&&<HubSummary/>}
+  <nav className="hub-tabs segmented" aria-label={label+' sections'}>{tabs.map(([id,name,Icon])=><button type="button" key={id} className={selected[0]===id?'selected':''} aria-pressed={selected[0]===id} onClick={()=>setParams(p=>{const next=new URLSearchParams(p);next.set('tab',id);return next},{replace:true})}><Icon size={16}/>{name}</button>)}</nav>
+  <div className="hub-pane"><Content key={selected[0]}/></div></>;
 }
 function LegacyStudyRedirect({to,tab}) {
  const {search,hash}=useLocation();const params=new URLSearchParams(search);params.set('tab',tab);
@@ -482,7 +491,7 @@ function AppRoutes() {
  const title=pageTitle(path);
  return <Shell admin={admin} title={title}><div className="page-fade" key={path}><NestedBack/><Routes>
    <Route path="/study-community" element={<UnifiedStudyPage/>}/><Route path="/study-hub" element={<UnifiedStudyPage hub/>}/><Route path="/dashboard" element={<Dashboard/>}/><Route path="/materials" element={<MaterialLibrary/>}/><Route path="/materials/upload" element={<UploadPage/>}/><Route path="/materials/:id" element={<MaterialDetail/>}/>
-   <Route path="/reviewers" element={<ReviewerLibrary/>}/><Route path="/reviewers/create" element={<CreateReviewer/>}/><Route path="/reviewers/:id" element={<ReviewerEditor/>}/><Route path="/study-companion" element={<AIStudyCompanion/>}/><Route path="/flashcards" element={<FlashcardLibrary/>}/><Route path="/flashcards/:id" element={<DeckEditor/>}/><Route path="/flashcards/:id/study" element={<FlashStudy/>}/><Route path="/quizzes/create" element={<QuizCreate/>}/><Route path="/quizzes/ai" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/results/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/retake/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/:id/edit" element={<QuizEditor/>}/><Route path="/quizzes/:id/take" element={<QuizTake/>}/><Route path="/quizzes/attempts" element={<QuizHistory/>}/><Route path="/quizzes/attempts/:id" element={<QuizResults/>}/><Route path="/quizzes/attempts/:id/missed" element={<QuizMissed/>}/>
+   <Route path="/reviewers" element={<ReviewerLibrary/>}/><Route path="/reviewers/create" element={<CreateReviewer/>}/><Route path="/reviewers/:id" element={<ReviewerEditor/>}/><Route path="/study-companion" element={<AIStudyCompanion/>}/><Route path="/flashcards" element={<FlashcardLibrary/>}/><Route path="/flashcards/:id" element={<DeckEditor/>}/><Route path="/flashcards/:id/study" element={<FlashStudy/>}/><Route path="/quizzes/create" element={<QuizCreate/>}/><Route path="/quizzes/ai" element={<AIQuizzes/>}/><Route path="/quizzes/ai/new" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/results/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/retake/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/:id/edit" element={<QuizEditor/>}/><Route path="/quizzes/:id/take" element={<QuizTake/>}/><Route path="/quizzes/attempts" element={<QuizHistory/>}/><Route path="/quizzes/attempts/:id" element={<QuizResults/>}/><Route path="/quizzes/attempts/:id/missed" element={<QuizMissed/>}/>
    <Route path="/feed" element={<LegacyStudyRedirect to="/study-community" tab="feed"/>}/><Route path="/friends" element={<Friends/>}/><Route path="/profile" element={<Profile/>}/><Route path="/profile/:username" element={<Profile/>}/><Route path="/study-rooms" element={<LegacyStudyRedirect to="/study-community" tab="rooms"/>}/><Route path="/study-rooms/:id" element={<LiveRoomDetail/>}/><Route path="/study-rooms/:id/quiz/:activityId" element={<GroupQuizPlay/>}/><Route path="/challenges" element={<LiveChallenges/>}/><Route path="/challenges/leaderboard" element={<ChallengeLeaderboard/>}/><Route path="/challenges/:id/play" element={<LiveChallengePlay/>}/>
    <Route path="/progress" element={<StudyProgress/>}/><Route path="/leaderboards" element={<LeaderboardsV2/>}/><Route path="/achievements" element={<Achievements/>}/><Route path="/analytics" element={<Analytics/>}/><Route path="/study-planner" element={<LegacyStudyRedirect to="/study-hub" tab="planner"/>}/><Route path="/study-calendar" element={<LegacyStudyRedirect to="/study-hub" tab="calendar"/>}/><Route path="/missions" element={<Missions/>}/><Route path="/streaks" element={<LegacyStudyRedirect to="/study-hub" tab="streaks"/>}/>
    <Route path="/settings" element={<ProductivitySettings/>}/><Route path="/notifications" element={<ProductivityNotifications/>}/>

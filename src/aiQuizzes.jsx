@@ -1,17 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Sparkles, RotateCcw, CheckCircle2, History, ArrowLeft } from 'lucide-react';
-import { SectionTitle } from './ui.jsx';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Sparkles, RotateCcw, CheckCircle2, XCircle, ArrowLeft, Plus, Trash2, Play, BookOpen, Clock3 } from 'lucide-react';
+import { SectionTitle, ConfirmDialog } from './ui.jsx';
 import { useMaterials } from './materials.jsx';
 import { getFile } from './files.js';
 import { supabase } from './lib/supabase.js';
 
-const wrap = { maxWidth: 960, margin: '0 auto' };
-const panel = { background: 'var(--surface, #fff)', border: '1px solid #dbe5f7', borderRadius: 20, padding: 24, marginBottom: 18 };
-const field = { width: '100%', border: '1px solid #dbe5f7', borderRadius: 10, padding: '12px 14px', background: 'var(--surface, #fff)', color: 'inherit', font: 'inherit' };
-const primary = { background: '#2563eb', color: '#fff', border: 0, borderRadius: 10, padding: '12px 20px', cursor: 'pointer', font: 'inherit', fontWeight: 600 };
-const secondary = { ...primary, background: '#edf3ff', color: '#1d4ed8' };
-const errorText = { color: '#c42648', marginTop: 12 };
 const normalize = (s) => String(s ?? '').normalize('NFKC').toLocaleLowerCase().replace(/[.,!?;:]+$/g, '').replace(/\s+/g, ' ').trim();
 const correct = (q, response) => q.type === 'identification'
   ? normalize(response) !== '' && normalize(response) === normalize(q.answer)
@@ -32,8 +26,12 @@ const read = async (query) => {
 const scoreOf = (qs, answers) => qs.reduce((n, q, i) => n + Number(correct(q, answers[i])), 0);
 const kind = (q) => q.type === 'mcq' ? 'Multiple choice' : q.type === 'tf' ? 'True or false' : 'Identification';
 
+const fmtDay = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const fmtDateTime = (d) => new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
 export default function AIQuizzes() {
   const nav = useNavigate();
+  const { pathname } = useLocation();
   const { id, attemptId } = useParams();
   const { items: materials } = useMaterials();
   const [quizzes, setQuizzes] = useState([]);
@@ -54,10 +52,13 @@ export default function AIQuizzes() {
   const [answers, setAnswers] = useState([]);
   const [submitted, setSubmitted] = useState(false);
   const [sourceAttempt, setSourceAttempt] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
 
-  const path = window.location.pathname;
-  const isResults = path.includes('/results/');
-  const isRetake = path.includes('/retake/');
+  // Four views share this component: the list of all quizzes, the generator, a quiz session and its results.
+  const isNew = pathname.replace(/\/+$/, '') === '/quizzes/ai/new';
+  const isList = !id && !isNew;
+  const isResults = !!id && pathname.includes('/results/');
+  const isRetake = !!id && pathname.includes('/retake/');
   const isTaking = !!id && !isResults;
   const questions = useMemo(() => {
     if (!quiz) return [];
@@ -70,10 +71,12 @@ export default function AIQuizzes() {
   const resultQuestions = Array.isArray(attempt?.answers?.questions) ? attempt.answers.questions : (quiz?.questions || []);
   const resultAnswers = Array.isArray(attempt?.answers?.responses) ? attempt.answers.responses : [];
   const missed = resultQuestions.filter((q, i) => !correct(q, resultAnswers[i])).length;
+  const answered = answers.filter((a) => a !== null && a !== '' && a !== undefined).length;
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setErr(''); setQuiz(null); setAttempt(null); setSourceAttempt(null);
+    setLoading(!isNew); setErr(''); setQuiz(null); setAttempt(null); setSourceAttempt(null);
+    if (isNew) return () => { active = false; };
     api(async (userId) => {
       if (!id) {
         const list = await read(supabase.from('quizzes').select('id,title,questions,created_at').eq('owner_id', userId).order('created_at', { ascending: false }));
@@ -88,7 +91,7 @@ export default function AIQuizzes() {
       }
     }).catch((e) => { if (active) setErr(message(e)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [id, attemptId, isResults]);
+  }, [id, attemptId, isResults, isNew]);
 
   useEffect(() => {
     if (isTaking && quiz && (!isRetake || sourceAttempt)) {
@@ -159,95 +162,128 @@ export default function AIQuizzes() {
     } catch (e) { setErr('Your attempt was not saved: ' + message(e)); }
     finally { setBusy(false); }
   };
-  const removeQuiz = async (quizId) => {
-    if (!window.confirm('Delete this quiz and all its saved attempts?')) return;
+  const removeQuiz = async () => {
+    const target = toDelete; setToDelete(null);
+    if (!target) return;
     setBusy(true); setErr('');
     try {
-      await api((userId) => read(supabase.from('quizzes').delete().eq('id', quizId).eq('owner_id', userId)));
-      setQuizzes((prev) => prev.filter((q) => q.id !== quizId));
+      await api((userId) => read(supabase.from('quizzes').delete().eq('id', target.id).eq('owner_id', userId)));
+      setQuizzes((prev) => prev.filter((q) => q.id !== target.id));
     } catch (e) { setErr(message(e)); } finally { setBusy(false); }
   };
 
-  return <div style={wrap}>
-    <SectionTitle title={isResults ? 'AI Quiz Results' : isTaking ? (isRetake ? 'Retake missed questions' : 'AI Quiz Session') : 'AI Quiz Generator'}
-      subtitle={isResults ? 'Your saved score and answer explanations' : isTaking ? titleOf(quiz) : 'Generate and save real quizzes from your study materials using Gemini.'}
-      action={<button type="button" style={secondary} onClick={() => nav('/quizzes/ai')}><ArrowLeft size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />All AI quizzes</button>} />
-    {loading && <div style={panel}>Loading your quizzes from Supabase…</div>}
-    {err && <div role="alert" style={{ ...panel, ...errorText }}>{err}</div>}
-    {!loading && !id && <>
-      <form style={panel} onSubmit={generate}>
-        <h3 style={{ marginTop: 0 }}><Sparkles size={19} style={{ verticalAlign: 'middle', marginRight: 8 }} />Generate with Gemini</h3>
-        <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-          <button type="button" style={mode === 'material' ? primary : secondary} onClick={() => { setMode('material'); setGenerated([]); }}>My materials</button>
-          <button type="button" style={mode === 'paste' ? primary : secondary} onClick={() => { setMode('paste'); setGenerated([]); }}>Paste notes</button>
+  const heading = isList ? ['AI Quizzes', 'Every quiz you have generated from your study materials, in one place.']
+    : isNew ? ['Generate an AI quiz', 'Turn a material or your own notes into a practice quiz with Gemini.']
+    : isResults ? ['AI Quiz Results', quiz ? titleOf(quiz) : 'Your saved score and answer explanations']
+    : [isRetake ? 'Retake missed questions' : 'AI Quiz Session', titleOf(quiz)];
+  const headerAction = isList
+    ? <Link className="btn primary" to="/quizzes/ai/new"><Plus size={16} />New AI quiz</Link>
+    : <Link className="btn outline" to="/quizzes/ai"><ArrowLeft size={16} />All AI quizzes</Link>;
+
+  return <div className="aiq">
+    <SectionTitle title={heading[0]} subtitle={heading[1]} action={headerAction} />
+    {loading && !isNew && <div className="panel aiq-status" role="status"><i className="spin" aria-hidden="true" /> Loading…</div>}
+    {err && <div role="alert" className="notice error aiq-alert">{err}</div>}
+
+    {/* ===== All AI quizzes ===== */}
+    {!loading && isList && (quizzes.length === 0
+      ? <div className="panel empty-state aiq-empty"><BookOpen size={32} /><b>No AI quizzes yet</b><p>Generate your first quiz from an uploaded material or pasted notes.</p><Link className="btn primary" to="/quizzes/ai/new"><Sparkles size={16} />Generate a quiz</Link></div>
+      : <div className="aiq-grid">{quizzes.map((q) => <article className="material-card aiq-card" key={q.id}>
+        <div className="aiq-card-icon"><Sparkles size={18} /></div>
+        <h3>{q.title}</h3>
+        <p className="aiq-meta"><span>{q.questions?.length || 0} questions</span><span><Clock3 size={13} />{fmtDay(q.created_at)}</span></p>
+        <div className="aiq-card-actions">
+          <button type="button" className="btn primary" onClick={() => nav('/quizzes/ai/' + q.id)}><Play size={15} />Study</button>
+          <button type="button" className="btn outline" disabled={busy} onClick={() => setToDelete(q)} aria-label={'Delete ' + q.title}><Trash2 size={15} />Delete</button>
         </div>
-        {mode === 'material' ? <label style={{ display: 'block', marginBottom: 14 }}>Source material
-          <select style={field} value={materialId} onChange={(e) => { setMaterialId(e.target.value); setGenerated([]); }}>
+      </article>)}</div>)}
+
+    {/* ===== Generator ===== */}
+    {isNew && <>
+      <form className="panel aiq-form" onSubmit={generate}>
+        <h3><Sparkles size={18} />Quiz source</h3>
+        <div className="segmented" role="group" aria-label="Quiz source">
+          <button type="button" className={mode === 'material' ? 'selected' : ''} aria-pressed={mode === 'material'} onClick={() => { setMode('material'); setGenerated([]); }}>My materials</button>
+          <button type="button" className={mode === 'paste' ? 'selected' : ''} aria-pressed={mode === 'paste'} onClick={() => { setMode('paste'); setGenerated([]); }}>Paste notes</button>
+        </div>
+        {mode === 'material' ? <label className="ufield"><span>Source material</span>
+          <select value={materialId} onChange={(e) => { setMaterialId(e.target.value); setGenerated([]); }}>
             <option value="">Select a material</option>{materials.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
-        </label> : <label style={{ display: 'block', marginBottom: 14 }}>Study notes
-          <textarea style={{ ...field, minHeight: 160 }} value={paste} maxLength={28000} placeholder="Paste at least 100 characters of notes…" onChange={(e) => { setPaste(e.target.value); setGenerated([]); }} />
+          {materials.length === 0 && <small className="muted">No materials yet. <Link className="link-btn" to="/materials/upload">Upload one</Link> or paste notes instead.</small>}
+        </label> : <label className="ufield"><span>Study notes</span>
+          <textarea rows="7" value={paste} maxLength={28000} placeholder="Paste at least 100 characters of notes…" onChange={(e) => { setPaste(e.target.value); setGenerated([]); }} />
+          <small className="muted">{paste.trim().length} / 28,000 characters</small>
         </label>}
-        <label style={{ display: 'block', marginBottom: 14 }}>Quiz title (optional)
-          <input style={field} maxLength={120} value={title} placeholder="e.g. Software Engineering Finals" onChange={(e) => setTitle(e.target.value)} />
+        <label className="ufield"><span>Quiz title (optional)</span>
+          <input maxLength={120} value={title} placeholder="e.g. Software Engineering Finals" onChange={(e) => setTitle(e.target.value)} />
         </label>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 15, marginBottom: 16 }}>
-          <label>Questions <select style={field} value={count} onChange={(e) => { setCount(Number(e.target.value)); setGenerated([]); }}>{[5, 10, 15, 20].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-          <label>Difficulty <select style={field} value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setGenerated([]); }}>{['easy', 'medium', 'hard'].map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></label>
+        <div className="aiq-row">
+          <label className="ufield"><span>Questions</span><select value={count} onChange={(e) => { setCount(Number(e.target.value)); setGenerated([]); }}>{[5, 10, 15, 20].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+          <label className="ufield"><span>Difficulty</span><select value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setGenerated([]); }}>{['easy', 'medium', 'hard'].map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></label>
         </div>
-        <fieldset style={{ border: 0, padding: 0, marginBottom: 20 }}><legend>Question types</legend>
-          {['mcq', 'tf', 'identification'].map((t) => <label key={t} style={{ display: 'inline-flex', gap: 7, marginRight: 20, marginTop: 8 }}>
+        <fieldset className="aiq-types"><legend>Question types</legend>
+          <div className="check-list">{['mcq', 'tf', 'identification'].map((t) => <label key={t} className="check-inline">
             <input type="checkbox" checked={types.includes(t)} onChange={(e) => { setTypes((old) => e.target.checked ? [...old, t] : old.filter((x) => x !== t)); setGenerated([]); }} />{kind({ type: t })}
-          </label>)}
+          </label>)}</div>
         </fieldset>
-        <button type="submit" disabled={busy} style={primary}>{busy ? 'Generating…' : 'Generate questions'}</button>
+        <div className="form-actions"><button type="submit" disabled={busy} className="btn primary">{busy && !generated.length ? <><i className="spin" aria-hidden="true" />Generating…</> : <><Sparkles size={16} />Generate questions</>}</button></div>
       </form>
-      {!!generated.length && <section style={panel}><h3>Preview: {generated.length} questions</h3>
-        <p style={{ color: '#64748b' }}>Review the generated questions and answer keys before saving.</p>
-        {generated.map((q, i) => <div key={i} style={{ borderTop: '1px solid #dbe5f7', padding: '15px 0' }}>
-          <small>{kind(q)} · {q.difficulty}</small><p><b>{i + 1}. {q.q}</b></p>
-          {q.options?.map((o, k) => <p key={k} style={{ margin: '4px 0', color: k === q.answer ? '#15803d' : 'inherit' }}>{String.fromCharCode(65 + k)}. {o}{k === q.answer ? ' ✓' : ''}</p>)}
-          {q.type === 'identification' && <p><b>Answer:</b> {q.answer}</p>}
-          <p style={{ color: '#64748b' }}>{q.explanation}</p>
+      {!!generated.length && <section className="panel aiq-preview">
+        <div className="aiq-preview-head"><div><h3>Preview · {generated.length} questions</h3><p className="muted">Review the questions and answer keys before saving.</p></div>
+          <button type="button" className="btn primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save quiz'}</button></div>
+        {generated.map((q, i) => <div key={i} className="aiq-question">
+          <small className="aiq-kind">{kind(q)} · {q.difficulty}</small><p className="aiq-q"><b>{i + 1}. {q.q}</b></p>
+          {q.options?.map((o, k) => <p key={k} className={'aiq-key' + (k === q.answer ? ' right' : '')}>{String.fromCharCode(65 + k)}. {o}{k === q.answer ? ' ✓' : ''}</p>)}
+          {q.type === 'identification' && <p className="aiq-key right"><b>Answer:</b> {q.answer}</p>}
+          <p className="muted">{q.explanation}</p>
         </div>)}
-        <button type="button" style={primary} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save quiz to Supabase'}</button>
       </section>}
-      <section style={panel}><h3><History size={18} style={{ verticalAlign: 'middle' }} /> My saved AI quizzes</h3>
-        {!quizzes.length && <p>No saved quizzes yet. Generate your first quiz above.</p>}
-        {quizzes.map((q) => <div key={q.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, borderTop: '1px solid #dbe5f7', padding: '14px 0' }}>
-          <div><b>{q.title}</b><p style={{ margin: '4px 0', color: '#64748b' }}>{q.questions?.length || 0} questions · {new Date(q.created_at).toLocaleDateString()}</p></div>
-          <div style={{ display: 'flex', gap: 8 }}><button type="button" style={primary} onClick={() => nav('/quizzes/ai/' + q.id)}>Study</button>
-            <button type="button" style={secondary} disabled={busy} onClick={() => removeQuiz(q.id)}>Delete</button></div>
+    </>}
+
+    {/* ===== Take / retake ===== */}
+    {!loading && isTaking && quiz && (!isRetake || sourceAttempt) && <section className="panel aiq-session">
+      <div className="aiq-session-top"><p className="muted">{questions.length} questions · {isRetake ? 'Incorrect and unanswered questions only' : 'Your answers are saved when you submit.'}</p>
+        {!!questions.length && <span className="status-chip">{answered} of {questions.length} answered</span>}</div>
+      {!questions.length ? <p>There are no missed questions to retake. Great work!</p> : <>
+        {questions.map((q, i) => <div key={i} className="aiq-question">
+          <small className="aiq-kind">{kind(q)} · {q.difficulty || 'medium'}</small><p className="aiq-q"><b>{i + 1}. {q.q}</b></p>
+          {q.type === 'identification' ? <input className="field" placeholder="Type your answer" value={answers[i] ?? ''} onChange={(e) => setAnswers((a) => a.map((v, k) => k === i ? e.target.value : v))} /> :
+            <div className="aiq-options">{q.options.map((option, k) => <label key={k} className={'aiq-option' + (answers[i] === k ? ' on' : '')}>
+              <input type="radio" name={'ai-q-' + i} checked={answers[i] === k} onChange={() => setAnswers((a) => a.map((v, n) => n === i ? k : v))} /><span>{option}</span>
+            </label>)}</div>}
         </div>)}
+        <div className="form-actions"><button type="button" className="btn primary" disabled={busy || submitted} onClick={submit}>{busy ? 'Saving result…' : 'Submit and see results'}</button></div>
+      </>}
+    </section>}
+    {!loading && isTaking && !isRetake && !!attempts.length && <section className="panel">
+      <h3>Previous attempts</h3>
+      <div>{attempts.map((a) => <div className="generic-row" key={a.id}>
+        <div><b>{a.score} / {a.total}</b><small className="muted">{fmtDateTime(a.created_at)}</small></div>
+        <button type="button" className="btn outline" onClick={() => nav('/quizzes/ai/' + id + '/results/' + a.id)}>View results</button>
+      </div>)}</div>
+    </section>}
+
+    {/* ===== Results ===== */}
+    {!loading && isResults && attempt && <>
+      <section className="panel aiq-score">
+        <div className="aiq-score-ring" aria-hidden="true"><b>{Math.round(attempt.score / Math.max(1, attempt.total) * 100)}%</b></div>
+        <div className="aiq-score-copy"><h3>Score: {attempt.score} / {attempt.total}</h3>
+          <p className="muted">{missed} incorrect or unanswered · Saved {fmtDateTime(attempt.created_at)}</p>
+          <div className="aiq-card-actions">
+            <button type="button" className="btn primary" onClick={() => nav('/quizzes/ai/' + id)}>Retake full quiz</button>
+            {missed > 0 && <button type="button" className="btn outline" onClick={() => nav('/quizzes/ai/' + id + '/retake/' + attempt.id)}><RotateCcw size={15} />Retake {missed} missed</button>}
+          </div></div>
+      </section>
+      <section className="panel aiq-session">
+        {resultQuestions.map((q, i) => { const ok = correct(q, resultAnswers[i]); return <div key={i} className="aiq-question">
+          <p className="aiq-q"><b>{i + 1}. {q.q}</b> <span className={'aiq-verdict ' + (ok ? 'ok' : 'bad')}>{ok ? <><CheckCircle2 size={14} />Correct</> : <><XCircle size={14} />Incorrect</>}</span></p>
+          <p>Your answer: {q.type === 'identification' ? (resultAnswers[i] || 'Unanswered') : (q.options?.[resultAnswers[i]] || 'Unanswered')}</p>
+          <p><b>Correct answer:</b> {q.type === 'identification' ? q.answer : q.options?.[q.answer]}</p>
+          <p className="muted"><b>Explanation:</b> {q.explanation}</p>
+        </div>; })}
       </section>
     </>}
-    {!loading && isTaking && quiz && (!isRetake || sourceAttempt) && <section style={panel}>
-      <p style={{ color: '#64748b' }}>{questions.length} questions · {isRetake ? 'Incorrect and unanswered questions only' : 'Your answers will be saved after submission.'}</p>
-      {!questions.length ? <p>There are no missed questions to retake. Great work!</p> : <>
-        {questions.map((q, i) => <div key={i} style={{ padding: '18px 0', borderTop: '1px solid #dbe5f7' }}>
-          <small>{kind(q)} · {q.difficulty || 'medium'}</small><p><b>{i + 1}. {q.q}</b></p>
-          {q.type === 'identification' ? <input style={field} placeholder="Type your answer" value={answers[i] ?? ''} onChange={(e) => setAnswers((a) => a.map((v, k) => k === i ? e.target.value : v))} /> :
-            q.options.map((option, k) => <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, cursor: 'pointer' }}>
-              <input type="radio" name={'ai-q-' + i} checked={answers[i] === k} onChange={() => setAnswers((a) => a.map((v, n) => n === i ? k : v))} />{option}
-            </label>)}
-        </div>)}
-        <button type="button" style={primary} disabled={busy || submitted} onClick={submit}>{busy ? 'Saving result…' : 'Submit and see results'}</button>
-      </>}
-      {!!attempts.length && !isRetake && <div style={{ marginTop: 24 }}><h3>Previous attempts</h3>{attempts.map((a) => <p key={a.id}><button type="button" style={secondary} onClick={() => nav('/quizzes/ai/' + id + '/results/' + a.id)}>{a.score}/{a.total} · {new Date(a.created_at).toLocaleString()}</button></p>)}</div>}
-    </section>}
-    {!loading && isResults && attempt && <section style={panel}>
-      <h2 style={{ marginTop: 0 }}><CheckCircle2 size={24} style={{ verticalAlign: 'middle' }} /> Score: {attempt.score} / {attempt.total} ({Math.round(attempt.score / Math.max(1, attempt.total) * 100)}%)</h2>
-      <p>{missed} incorrect or unanswered · Saved {new Date(attempt.created_at).toLocaleString()}</p>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '18px 0' }}>
-        <button type="button" style={primary} onClick={() => nav('/quizzes/ai/' + id)}>Retake full quiz</button>
-        {missed > 0 && <button type="button" style={secondary} onClick={() => nav('/quizzes/ai/' + id + '/retake/' + attempt.id)}><RotateCcw size={15} style={{ verticalAlign: 'middle' }} /> Retake {missed} missed</button>}
-      </div>
-      {resultQuestions.map((q, i) => <div key={i} style={{ borderTop: '1px solid #dbe5f7', padding: '16px 0' }}>
-        <p><b>{i + 1}. {q.q}</b> <span style={{ color: correct(q, resultAnswers[i]) ? '#15803d' : '#c42648' }}>{correct(q, resultAnswers[i]) ? '✓ Correct' : '✗ Incorrect'}</span></p>
-        <p>Your answer: {q.type === 'identification' ? (resultAnswers[i] || 'Unanswered') : (q.options?.[resultAnswers[i]] || 'Unanswered')}</p>
-        <p><b>Correct answer:</b> {q.type === 'identification' ? q.answer : q.options?.[q.answer]}</p>
-        <p style={{ color: '#64748b' }}><b>Explanation:</b> {q.explanation}</p>
-      </div>)}
-    </section>}
+    {toDelete && <ConfirmDialog icon={Trash2} title={`Delete "${toDelete.title}"?`} body="This removes the quiz and all of its saved attempts. This can't be undone." confirmLabel="Delete" onCancel={() => setToDelete(null)} onConfirm={removeQuiz} />}
   </div>;
 }

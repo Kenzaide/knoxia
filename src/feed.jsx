@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, MessageSquare, Trash2, Send, Pencil, Reply } from 'lucide-react';
 import { UserAvatar } from './profile.jsx';
-import { Button, SectionTitle, ConfirmDialog, PageSkeleton, usePending } from './ui.jsx';
+import { Button, ConfirmDialog, PageSkeleton, usePending } from './ui.jsx';
 import { toast } from './materials.jsx';
 import { SuggestedPeople } from './friends.jsx';
 import { MAX_POST, MAX_COMMENT, MAX_TAGS, REACTIONS, reactionOf, reactionSummary, reactors, commentThreads, timeAgo } from './feedCalc.js';
@@ -128,7 +128,6 @@ export default function Feed() {
   if (feed.error) return <div className="notice error" role="alert">Could not load the shared Learning Feed: {feed.error}. Run the shared learning feed SQL migration in Supabase, then refresh.</div>;
   const visible = feed.posts.slice(0, shown);
   return <>
-    <SectionTitle title="Learning Feed" subtitle="See what your learning community is up to." />
     <div className="social-layout"><div className="feed-column">
       <Composer feed={feed} />
       {feed.posts.length === 0 && <div className="panel"><p className="muted">No posts yet. Share what you are learning to start the feed.</p></div>}
