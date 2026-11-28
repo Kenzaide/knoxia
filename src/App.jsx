@@ -124,7 +124,7 @@ function NavigationGroup({group,close,requests}) {
   return <div className="nav-group"><button type="button" className="nav-group-toggle" aria-expanded={open} onClick={toggle}>{group.label}<ChevronDown size={15}/></button><div className={'nav-group-collapse'+(open?' expanded':'')} aria-hidden={!open} ref={el=>{if(el)el.inert=!open}}><div>{group.items.map(([name,path,Icon,match,not])=><SideLink key={path} to={path} match={match} not={not} Icon={Icon} name={name} close={close} badge={path==='/friends'?requests:0}/>)}</div></div></div>;
 }
 function Sidebar({admin=false,close}) {
-  const [confirming,setConfirming]=useState(false); const nav=useNavigate(); const {logout,role}=useAuth(); const me=useProfile(); const requests=useIncomingCount();
+  const [confirming,setConfirming]=useState(false); const [accountOpen,setAccountOpen]=useState(()=>{try{return localStorage.getItem('knoxia-nav-group:Account')!=='false'}catch{return true}}); const {pathname}=useLocation(); useEffect(()=>{if(pathname==='/settings')setAccountOpen(true)},[pathname]); const nav=useNavigate(); const {logout,role}=useAuth(); const me=useProfile(); const requests=useIncomingCount();
   // Navigate and clear the session in the same event so the login page shows the "logged out" notice, not a redirect.
   const signOut=()=>{close&&close(); nav('/login',{replace:true,state:{notice:'logged-out'}}); logout()};
   return <aside className="sidebar">
@@ -138,8 +138,7 @@ function Sidebar({admin=false,close}) {
       
       {!admin && role === 'admin' && <SideLink to="/admin/dashboard" Icon={ShieldCheck} name="Admin Dashboard" close={close}/>}
       {admin && <SideLink to="/dashboard" Icon={LayoutDashboard} name="Student View" close={close}/>}
-      <SideLink to="/settings" Icon={Settings} name="Settings" close={close}/>
-      <button type="button" className="nav-link logout" onClick={()=>setConfirming(true)}><LogOut size={18}/><span>Log out</span></button>
+      <button type="button" className="nav-group-toggle" aria-expanded={accountOpen} onClick={()=>{const next=!accountOpen;setAccountOpen(next);try{localStorage.setItem("knoxia-nav-group:Account",String(next))}catch{}}}>Account<ChevronDown size={15}/></button><div className={"nav-group-collapse"+(accountOpen?" expanded":"")} ref={el=>{if(el)el.inert=!accountOpen}} aria-hidden={!accountOpen}><div><SideLink to="/settings" Icon={Settings} name="Settings" close={close}/><button type="button" className="nav-link logout" onClick={()=>setConfirming(true)}><LogOut size={18}/><span>Log out</span></button></div></div>
       {confirming&&<ConfirmDialog title="Log out of KNOXIA?" body="You will need to sign in again to continue studying." confirmLabel="Log out" onConfirm={()=>{setConfirming(false);signOut()}} onCancel={()=>setConfirming(false)}/>}
       {admin?<div className="side-user"><Avatar initials="AD" online/><div><b>Admin User</b><small>Administrator</small></div><MoreHorizontal size={18}/></div>
       :<NavLink viewTransition to="/profile" onClick={close} className={({isActive})=>`side-user${isActive?' active':''}`} aria-label="View your profile"><UserAvatar online/><div><b>{me.displayName}</b><small>{me.academic||`@${me.username}`}</small></div><MoreHorizontal size={18}/></NavLink>}
