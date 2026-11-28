@@ -21,7 +21,7 @@ function area(kind) {
   return (areas[kind] = a);
 }
 const memory = { local: new Map(), session: new Map() };
-const rawGet = (kind, key) => { const a = area(kind); if (a) { try { return a.getItem(key); } catch { /* fall back */ } } return memory[kind].has(key) ? memory[kind].get(key) : null; };
+const rawGet = (kind, key) => { if (memory[kind].has(key)) return memory[kind].get(key); const a = area(kind); if (a) { try { return a.getItem(key); } catch { /* fall back */ } } return memory[kind].has(key) ? memory[kind].get(key) : null; };
 const rawSet = (kind, key, v) => { const a = area(kind); if (a) { try { a.setItem(key, v); memory[kind].delete(key); return true; } catch { /* quota: fall back */ } } memory[kind].set(key, v); return false; };
 const rawRemove = (kind, key) => { const a = area(kind); if (a) { try { a.removeItem(key); } catch { /* ignore */ } } memory[kind].delete(key); };
 
@@ -68,9 +68,9 @@ export const tab = createStore('session');   // ends with the tab
 const MISSING = Symbol('missing');
 export const userKey = (key) => {
   const s = getSession(); const email = s && s.user && typeof s.user.email === 'string' ? s.user.email.trim().toLowerCase() : '';
-  return email ? `${key}::${email}` : key;
+  return email ? `${key}::${email}` : `${key}::guest`;
 };
-/** Like `local`, but scoped to the signed-in account. Reads fall back to the old unscoped key so earlier data is kept. */
+/** Like `local`, but scoped to the signed-in account. Unscoped legacy data is never read; signed-out state uses a separate guest namespace. */
 export const userData = {
   get(key, fallback = null, check) {
     const k = userKey(key); const own = local.get(k, MISSING, check);
@@ -80,7 +80,7 @@ export const userData = {
   set: (key, value) => local.set(userKey(key), value),
   update(key, fn, fallback = null, check) { const next = fn(userData.get(key, fallback, check)); userData.set(key, next); return next; },
   remove: (key) => local.remove(userKey(key)),
-  subscribe(key, fn) { const a = local.subscribe(userKey(key), fn); const b = local.subscribe(key, fn); return () => { a(); b(); }; },
+  subscribe(key, fn) { return local.subscribe(userKey(key), fn); },
 };
 
 /** Guards against wrong-shaped saved data (e.g. an object where a list is expected). */
@@ -94,8 +94,9 @@ export function useUserData(key, initial) {
   const subscribe = useCallback((fn) => userData.subscribe(key, fn), [key, scoped]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = useSyncExternalStore(subscribe, () => userData.get(key, init.current, check.current), () => init.current);
   const setValue = useCallback((v) => {
-    const cur = userData.get(key, init.current, check.current);
-    userData.set(key, typeof v === 'function' ? v(cur) : v);
-  }, [key]);
+    if (userKey(key) !== scoped) return;
+    const cur = local.get(scoped, init.current, check.current);
+    local.set(scoped, typeof v === 'function' ? v(cur) : v);
+  }, [key, scoped]);
   return [value, setValue];
 }
