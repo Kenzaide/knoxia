@@ -13,12 +13,13 @@
  * Swapping in a backend later: keep these function names and make them call your API instead.
  */
 import { useMemo, useSyncExternalStore } from 'react';
+import { supabase } from './lib/supabase.js';
 import { useAuth } from './session.js';
 
 const KEY = 'knoxia-accounts';
 
 /** Legacy browser-only demo sign-in. Off by default; opt in for local demos with VITE_ALLOW_DEMO_LOGIN=true. The live app signs in through Supabase (see src/session.js). */
-export const ALLOW_DEMO_LOGIN = import.meta.env?.VITE_ALLOW_DEMO_LOGIN === 'true';
+export const ALLOW_DEMO_LOGIN = false;
 
 export const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'];
 export const USERNAME_RE = /^[a-zA-Z0-9_.]{3,20}$/;
@@ -153,7 +154,7 @@ export function ensureAccount(email) { return findByEmail(email) || createDemoAc
 export async function authenticate(email, pw) {
   const acc = findByEmail(email);
   if (!acc) return ALLOW_DEMO_LOGIN ? { ok: true, account: createDemoAccount(email) } : { reason: 'invalid' };
-  if (acc.demo) return { ok: true, account: acc };
+  if (acc.demo) return { reason: 'invalid' };
   if (!(await verifyPw(pw, acc.pw))) return { reason: 'invalid' };
   if (!acc.verified) return { reason: 'unverified', account: acc };
   return { ok: true, account: acc };
@@ -166,7 +167,7 @@ export function profileError(v, exceptId) {
   if (!String(v.first || '').trim()) return 'Please enter your first name.';
   if (!String(v.last || '').trim()) return 'Please enter your last name.';
   if (!USERNAME_RE.test(String(v.username || '').trim())) return USERNAME_HELP;
-  if (findByUsername(v.username, exceptId)) return 'That username is already taken. Please choose another one.';
+  
   if (String(v.bio || '').length > BIO_MAX) return `Your bio can be up to ${BIO_MAX} characters.`;
   if (v.year && !YEARS.includes(v.year)) return 'Please choose a valid year level.';
   return '';
@@ -202,9 +203,29 @@ export const profileByUsername = (username) => { const a = findByUsername(userna
 /** The signed-in person's profile. Re-renders whenever it changes (this tab or another). */
 export function useProfile() {
   const { user } = useAuth();
-  const list = useSyncExternalStore(subscribe, () => accounts, () => []);
-  const email = user ? emailKey(user.email) : '';
-  return useMemo(() => buildProfile(list.find((a) => a.email === email) || null, email), [list, email]);
+  return useMemo(() => {
+    if (!user) return buildProfile(null, '');
+    const m = user.metadata || {};
+    const names = String(m.full_name || user.name || '').split(' ');
+    const details = m.profile_details || {};
+    const a = { ...blank, ...details, id: user.id, email: user.email,
+      first: details.first || names[0] || '', last: details.last || names.slice(1).join(' '),
+      username: m.username || user.email.split('@')[0], verified: user.verified,
+      demo: false, createdAt: user.createdAt, updatedAt: details.updatedAt || user.createdAt };
+    return buildProfile(a, user.email);
+  }, [user]);
+}
+export async function saveAuthenticatedProfile(patch) {
+  if (!supabase) return {error:'Supabase is not configured.'};
+  const {data:{user},error:authError} = await supabase.auth.getUser();
+  if (authError || !user) return {error:'Please sign in again.'};
+  const details = Object.fromEntries(EDITABLE.filter(k=>k in patch && k !== 'username').map(k=>[k,patch[k]]));
+  const username = String(patch.username || '').trim();
+  const display_name = [patch.first,patch.last,patch.suffix].filter(Boolean).join(' ');
+  const {error:profileError} = await supabase.from('profiles').update({username,display_name}).eq('id',user.id).select('id').single();
+  if (profileError) return {error:profileError.message};
+  const {error} = await supabase.auth.updateUser({data:{username,full_name:display_name,profile_details:{...details,updatedAt:Date.now()}}});
+  return error ? {error:error.message} : {ok:true};
 }
 
 /** Registered accounts, for admin views. */

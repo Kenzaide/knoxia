@@ -32,7 +32,7 @@ import { LiveStudyRooms, LiveRoomDetail, LiveChallenges, LiveChallengePlay, Chal
 import { Achievements } from './gamification.jsx';
 import { Planner as ProductivityPlanner, StudyCalendar, Notifications as ProductivityNotifications, SettingsPage as ProductivitySettings, DashboardExtras } from './productivity.jsx';
 import { AdminDashboardV7, AdminUsersV7, AdminModerationV7, AdminLogsV7, AdminAnalyticsV7, AdminAccessDenied } from './adminPhase7.jsx';
-import { isDemoAdmin } from './adminPhase7Store.js';
+
 import './productivity.css';
 import './patch52.css';
 import { LeaderboardsV2, Missions, StreakPage } from './gamificationPhase5.jsx';
@@ -466,7 +466,7 @@ function LegacyStudyRedirect({to,tab}) {
  return <Navigate replace to={to+'?'+params.toString()+hash}/>;
 }
 function AppRoutes() {
- const loc=useLocation(); const path=loc.pathname; const {isAuthenticated,ready}=useAuth(); const useProfileForAdmin=useProfile(); const role=isDemoAdmin(useProfileForAdmin) ? 'admin' : 'student';
+ const loc=useLocation(); const path=loc.pathname; const {isAuthenticated,ready,role}=useAuth();
  // Route protection (demo): see src/session.js for which paths are public, guest-only or private.
  if(normalizePath(path)!==path) return <Navigate to={normalizePath(path)+loc.search+loc.hash} replace/>;
  const access=accessFor(path);
