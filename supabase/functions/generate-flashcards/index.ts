@@ -1,7 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { withCors, rateLimit } from '../_shared/guard.ts';
 const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json'}});
-Deno.serve(async(req)=>{
+Deno.serve(withCors(async(req)=>{
  if(req.method==='OPTIONS')return new Response(null,{headers:cors});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  try{
@@ -12,6 +13,7 @@ Deno.serve(async(req)=>{
   const db=createClient(url,anon,{global:{headers:{Authorization:auth}}});
   const {data:{user},error:authError}=await db.auth.getUser();
   if(authError||!user)return json({error:'Session expired'},401);
+  const limited = await rateLimit(db, 'generate-flashcards', json); if (limited) return limited;
   const body=await req.json();
   const text=typeof body.text==='string'?body.text.trim():'',count=Number(body.count),materialId=body.materialId||null;
   if(!Number.isInteger(count)||count<5||count>40)return json({error:'Choose 5–40 cards'},400);
@@ -41,4 +43,4 @@ Deno.serve(async(req)=>{
   if(!cards.length)return json({error:'No usable flashcards generated'},422);
   return json({cards,requestedCount:count,partial:cards.length<count});
  }catch(e){console.error('generate-flashcards',e);return json({error:'Generation failed. Check function logs.'},500)}
-});
+}));

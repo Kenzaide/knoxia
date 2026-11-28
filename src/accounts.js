@@ -17,8 +17,8 @@ import { useAuth } from './session.js';
 
 const KEY = 'knoxia-accounts';
 
-/** While there is no backend, an email nobody registered still signs in (as a "demo" account). Set false to require registration. */
-export const ALLOW_DEMO_LOGIN = true;
+/** Legacy browser-only demo sign-in. Off by default; opt in for local demos with VITE_ALLOW_DEMO_LOGIN=true. The live app signs in through Supabase (see src/session.js). */
+export const ALLOW_DEMO_LOGIN = import.meta.env?.VITE_ALLOW_DEMO_LOGIN === 'true';
 
 export const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'];
 export const USERNAME_RE = /^[a-zA-Z0-9_.]{3,20}$/;

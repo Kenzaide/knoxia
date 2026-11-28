@@ -32,15 +32,37 @@ const userFrom = session => session?.user ? {
   name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || '',
   id: session.user.id
 } : null;
-function applySession(session) {
-  const user = userFrom(session);
-  const next = user ? { user } : null;
-  if (JSON.stringify(current) !== JSON.stringify(next) || !ready) {
-    current = next;
-    ready = true;
+const sameUser = (a, b) => (a?.id || null) === (b?.id || null) && (a?.email || '') === (b?.email || '') && (a?.name || '') === (b?.name || '');
+/** Admin status comes from the server-side admin_roles table (readable by its owner via RLS), never from an email string. */
+async function loadAdminRole(user) {
+  let isAdmin = false;
+  if (supabase && user?.id) {
+    try {
+      const { data, error } = await supabase.from('admin_roles').select('role').eq('user_id', user.id).eq('role', 'admin').maybeSingle();
+      isAdmin = !error && !!data;
+    } catch { isAdmin = false; }
+  }
+  if (current?.user?.id === user?.id && (current?.user?.isAdmin === true) !== isAdmin) {
+    current = { user: { ...current.user, isAdmin } };
     notify();
   }
 }
+function applySession(session) {
+  const user = userFrom(session);
+  if (!user) {
+    if (current !== null || !ready) { current = null; ready = true; notify(); }
+    return;
+  }
+  if (!current || !sameUser(current.user, user) || !ready) {
+    const keepAdmin = current?.user?.id === user.id && current.user.isAdmin === true;
+    current = { user: { ...user, isAdmin: keepAdmin } };
+    ready = true;
+    notify();
+    loadAdminRole(user);
+  }
+}
+/** True only when the signed-in user has the 'admin' row in public.admin_roles. UI gate only; RLS is the real authorization. */
+export const isAdminSession = () => current?.user?.isAdmin === true;
 if (supabase) {
   supabase.auth.onAuthStateChange((_event, session) => applySession(session));
   // Restore an existing verified Supabase session after refresh.

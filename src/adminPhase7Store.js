@@ -1,11 +1,13 @@
 /** Phase 7 browser-only administration. Never treat this as server authorization. */
 import { useSyncExternalStore } from 'react';
 import { local } from './storage.js';
+import { isAdminSession } from './session.js';
 export const ADMIN_KEY = 'knoxia-admin-phase7';
 const EMPTY = { statuses: {}, reports: [], actions: [] };
 const read = () => local.get(ADMIN_KEY, EMPTY, v => !!v && typeof v === 'object' && !Array.isArray(v));
 export const useAdminData = () => useSyncExternalStore(fn => local.subscribe(ADMIN_KEY, fn), read, () => EMPTY);
-export const isDemoAdmin = (profile) => profile?.email?.toLowerCase() === 'admin@knoxia.local';
+/** UI gate only. Backed by the admin_roles table via the Supabase session; the database's RLS policies are the real authorization. */
+export const isDemoAdmin = () => isAdminSession();
 export function adminAction(actor, type, detail, update = x => x) {
   if (!isDemoAdmin(actor)) return false;
   const now = new Date().toISOString();

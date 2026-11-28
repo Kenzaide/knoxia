@@ -3,6 +3,8 @@
  * work after a refresh. Falls back to memory when IndexedDB is blocked.
  * Supabase Storage is the durable source for newly uploaded materials; IndexedDB is a local cache.
  */
+import { downloadOwnedMaterial } from './lib/learningApi.js';
+
 const DB_NAME = 'knoxia-files', STORE = 'blobs';
 const memory = new Map();
 let dbPromise = null;
@@ -42,7 +44,6 @@ export async function getFile(id) {
   // by material ID, with ownership checked by the API and Supabase RLS.
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))) return null;
   try {
-    const { downloadOwnedMaterial } = await import('./lib/learningApi.js');
     const { blob } = await downloadOwnedMaterial(id);
     if (!blob || !blob.size) return null;
     // Caching is best-effort; the remote file remains available after refresh.
