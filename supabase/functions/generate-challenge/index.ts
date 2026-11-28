@@ -1,8 +1,9 @@
 import JSZip from 'npm:jszip@3.10.1';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { withCors, rateLimit } from '../_shared/guard.ts';
 const cors = { 'Access-Control-Allow-Origin':'*', 'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods':'POST, OPTIONS' };
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
-Deno.serve(async(req)=>{
+Deno.serve(withCors(async(req)=>{
  if(req.method==='OPTIONS')return new Response(null,{headers:cors});
  if(req.method!=='POST')return reply({error:'Method not allowed'},405);
  try{
@@ -13,6 +14,7 @@ Deno.serve(async(req)=>{
   const db=createClient(url,anon,{global:{headers:{Authorization:authorization}}});
   const {data:{user},error:authError}=await db.auth.getUser();
   if(authError||!user)return reply({error:'Session expired'},401);
+  const limited = await rateLimit(db, 'generate-challenge', reply); if (limited) return limited;
   const body=await req.json(),id=body?.materialId;
   if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({error:'Choose a real uploaded material'},400);
   const {data:material,error:materialError}=await db.from('materials').select('*').eq('id',id).eq('owner_id',user.id).maybeSingle();
@@ -67,4 +69,4 @@ Deno.serve(async(req)=>{
   if(questions.length!==count)return reply({error:'AI did not produce '+count+' valid questions. Try again.'},502);
   return reply({questions,materialTitle:material.title||material.name||'Study material'});
  }catch(e){console.error('generate-challenge',e);return reply({error:'Could not generate challenge. Check function logs.'},500)}
-});
+}));

@@ -1,7 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { withCors, rateLimit } from '../_shared/guard.ts';
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
  if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
  if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
  try {
@@ -12,6 +13,7 @@ Deno.serve(async (req) => {
   const userDb = createClient(url, anon, { global: { headers: { Authorization: token } } });
   const { data: { user }, error: authError } = await userDb.auth.getUser();
   if (authError || !user) return reply({ error: 'Session expired' }, 401);
+  const limited = await rateLimit(userDb, 'study-companion', reply); if (limited) return limited;
   const body = await req.json();
   const question = typeof body.message === 'string' ? body.message.trim() : '';
   const source = typeof body.sourceText === 'string' ? body.sourceText.trim() : '';
@@ -32,7 +34,9 @@ Deno.serve(async (req) => {
    conversation = data;
    if ((conversation.material_id || null) !== materialId) return reply({ error: 'Conversation material cannot change. Start a new conversation.' }, 400);
   }
-  // Service-role access is reserved for writing AI-generated messages.\n  // Conversation ownership and creation use the caller's verified JWT and RLS.\n  const admin = createClient(url, service);
+  // Service-role access is reserved for writing AI-generated messages.
+  // Conversation ownership and creation use the caller's verified JWT and RLS.
+  const admin = createClient(url, service);
   let history: { role: string; content: string }[] = [];
   if (conversation) {
    const { data, error } = await userDb.from('companion_messages').select('role,content,created_at').eq('conversation_id', conversation.id).order('created_at', { ascending: false }).limit(16);
@@ -78,4 +82,4 @@ Deno.serve(async (req) => {
   await userDb.from('companion_conversations').update({ updated_at: new Date().toISOString() }).eq('id', conversation.id).eq('user_id', user.id);
   return reply({ conversationId: conversation.id, answer });
  } catch (e) { console.error('study-companion', e); return reply({ error: 'Study companion failed. Check function logs.' }, 500); }
-});
+}));

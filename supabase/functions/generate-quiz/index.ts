@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { withCors, rateLimit } from '../_shared/guard.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -13,7 +14,7 @@ type Generated = { type: QuizType; q: string; options?: string[]; answer: number
 const validTypes: QuizType[] = ['mcq', 'tf', 'identification'];
 const normalize = (s: string) => s.trim().replace(/\s+/g, ' ');
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
@@ -26,6 +27,7 @@ Deno.serve(async (req) => {
     const db = createClient(url, anon, { global: { headers: { Authorization: auth } } });
     const { data: { user }, error: authError } = await db.auth.getUser();
     if (authError || !user) return json({ error: 'Session expired' }, 401);
+    const limited = await rateLimit(db, 'generate-quiz', json); if (limited) return limited;
     const body = await req.json();
     const source = typeof body.text === 'string' ? body.text.trim() : '';
     const count = Number(body.count);
@@ -94,4 +96,4 @@ Deno.serve(async (req) => {
     console.error('generate-quiz', e);
     return json({ error: 'Quiz generation failed. Check Edge Function logs.' }, 500);
   }
-});
+}));

@@ -1,0 +1,16 @@
+# dependencies & build output
+node_modules/
+dist/
+
+# local env (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# supabase CLI local state
+supabase/.temp/
+
+# editor / OS / backups
+.DS_Store
+*.log
+*.bak
