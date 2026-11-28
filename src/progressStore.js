@@ -26,10 +26,18 @@ const clean = (p) => ({
 const write = (fn) => userData.update(KEY, (p) => fn(clean(p)), EMPTY);
 
 export const track = {
-  focus(secs) {
+  focus(secs, endedAt = Date.now()) {
     const duration = Math.max(0, Math.floor(Number(secs) || 0));
     if (duration < 1) return;
-    write(p => ({ ...p, sessions: [{ id: uid(), kind: 'focus', title: 'Focus session', date: new Date().toISOString(), secs: duration }, ...p.sessions].slice(0, MAX_SESSIONS) }));
+    write(p => {
+      const previous = p.sessions[0];
+      const end = Number(endedAt);
+      const start = end - duration * 1000;
+      if (previous?.kind === 'focus' && Date.parse(previous.date) === start) {
+        return { ...p, sessions: [{ ...previous, date: new Date(end).toISOString(), secs: previous.secs + duration }, ...p.sessions.slice(1)] };
+      }
+      return { ...p, sessions: [{ id: uid(), kind: 'focus', title: 'Focus session', date: new Date(end).toISOString(), secs: duration }, ...p.sessions].slice(0, MAX_SESSIONS) };
+    });
   },
   /** Counts one visit to a reviewer. The first visit moves it from "Not started" to "In progress". */
   openReviewer(id) {
