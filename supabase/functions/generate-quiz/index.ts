@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     const seen = new Set<string>();
     const questions: Generated[] = [];
     for(let attempt=0;attempt<5 && questions.length<count;attempt++) {
-    const batch=Math.min(10,count-questions.length);
+    const batch=Math.min(10,Math.max(5,count-questions.length+2));
     const prompt = [
       'You create rigorous educational assessment questions based ONLY on supplied study material.',
       'Create exactly ' + batch + ' non-duplicate questions at ' + difficulty + ' difficulty.',
@@ -88,8 +88,8 @@ Deno.serve(async (req) => {
       if (questions.length === count) break;
     }
     }
-    if (questions.length < count) return json({ error: 'Gemini produced only ' + questions.length + ' valid questions. Try a smaller count or more detailed notes.' }, 422);
-    return json({ questions });
+    if (!questions.length) return json({ error: 'No valid questions generated. Try more detailed notes.' }, 422);
+    return json({ questions, requestedCount: count, partial: questions.length < count });
   } catch (e) {
     console.error('generate-quiz', e);
     return json({ error: 'Quiz generation failed. Check Edge Function logs.' }, 500);
