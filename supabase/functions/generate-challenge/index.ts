@@ -50,12 +50,21 @@ Deno.serve(async(req)=>{
     parts.push({text:'STUDY MATERIAL:\n'+source.slice(0,26000)});
   }else return reply({error:'Only PDF, DOCX, PPTX are supported'},422);
   const model=Deno.env.get('GEMINI_MODEL')||'gemini-3.1-flash-lite';
-  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json',maxOutputTokens:3000}}),signal:AbortSignal.timeout(45000)});
+  const questions:any[]=[];const seen=new Set<string>();
+  for(let attempt=0;attempt<5&&questions.length<count;attempt++){
+  const batchParts=[{text:prompt.replace('exactly '+count,'exactly '+Math.min(10,count-questions.length))+' Avoid repeating: '+JSON.stringify(questions.map(q=>q[0]))},...parts.slice(1)];
+  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:batchParts}],generationConfig:{temperature:0.2,responseMimeType:'application/json',maxOutputTokens:3000}}),signal:AbortSignal.timeout(22000)}).catch(()=>null);
+  if(!res)continue;
   if(!res.ok){console.error('challenge Gemini',res.status,(await res.text()).slice(0,500));return reply({error:'Question generation failed ('+res.status+'). Check function logs.'},502)}
   const result=await res.json();const raw=result?.candidates?.[0]?.content?.parts?.map((p:{text?:string})=>p.text||'').join('')||'';
-  let parsed;try{parsed=JSON.parse(raw)}catch{return reply({error:'AI returned invalid question data. Try again.'},502)}
-  const questions=parsed?.questions;
-  if(!Array.isArray(questions)||questions.length!==count||!questions.every((q:unknown)=>Array.isArray(q)&&q.length===4&&typeof q[0]==='string'&&q[0].trim().length>10&&Array.isArray(q[1])&&q[1].length===4&&q[1].every((x:unknown)=>typeof x==='string'&&x.trim().length>0)&&Number.isInteger(q[2])&&q[2]>=0&&q[2]<4&&typeof q[3]==='string'&&q[3].trim().length>0))return reply({error:'AI did not produce '+count+' valid questions. Try again.'},502);
+  let parsed;try{parsed=JSON.parse(raw)}catch{continue}
+  const proposed=parsed?.questions;
+  if(!Array.isArray(proposed))continue;
+  for(const q of proposed){if(!(Array.isArray(q)&&q.length===4&&typeof q[0]==='string'&&q[0].trim().length>10&&Array.isArray(q[1])&&q[1].length===4&&q[1].every((x:unknown)=>typeof x==='string'&&x.trim().length>0)&&Number.isInteger(q[2])&&q[2]>=0&&q[2]<4&&typeof q[3]==='string'&&q[3].trim().length>0))continue;
+  const k=q[0].trim().toLowerCase();if(seen.has(k)||new Set(q[1].map((x:string)=>x.trim().toLowerCase())).size!==4)continue;seen.add(k);questions.push(q);if(questions.length===count)break;
+  }
+  }
+  if(questions.length!==count)return reply({error:'AI did not produce '+count+' valid questions. Try again.'},502);
   return reply({questions,materialTitle:material.title||material.name||'Study material'});
  }catch(e){console.error('generate-challenge',e);return reply({error:'Could not generate challenge. Check function logs.'},500)}
 });
