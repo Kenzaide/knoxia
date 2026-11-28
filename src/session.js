@@ -30,9 +30,12 @@ const notify = () => listeners.forEach(fn => fn());
 const userFrom = session => session?.user ? {
   email: session.user.email || '',
   name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || '',
-  id: session.user.id
+  id: session.user.id,
+  metadata: session.user.user_metadata || {},
+  createdAt: session.user.created_at,
+  verified: !!session.user.email_confirmed_at
 } : null;
-const sameUser = (a, b) => (a?.id || null) === (b?.id || null) && (a?.email || '') === (b?.email || '') && (a?.name || '') === (b?.name || '');
+const sameUser = (a, b) => (a?.id || null) === (b?.id || null) && (a?.email || '') === (b?.email || '') && (a?.name || '') === (b?.name || '') && a?.verified === b?.verified && JSON.stringify(a?.metadata) === JSON.stringify(b?.metadata);
 /** Admin status comes from the server-side admin_roles table (readable by its owner via RLS), never from an email string. */
 async function loadAdminRole(user) {
   let isAdmin = false;
@@ -97,5 +100,5 @@ export async function logout() {
 export function useAuth() {
   const session = useSyncExternalStore(subscribe, getSnapshot, () => null);
   const authReady = useSyncExternalStore(subscribe, getReady, () => false);
-  return { session, user: session?.user || null, isAuthenticated: !!session, ready: authReady, login, logout };
+  return { session, role: session?.user?.isAdmin ? 'admin' : 'student', user: session?.user || null, isAuthenticated: !!session, ready: authReady, login, logout };
 }
