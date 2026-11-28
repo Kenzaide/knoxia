@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback, useLayoutEffect, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
-import { Routes, Route, NavLink, Link, Navigate, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
+import { Routes, Route, NavLink, Link, Navigate, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { useMaterials, toast, colorOf, fmtSize, fmtDate, SUBJECTS, MAX_MB, MAX_BATCH, validateFile, fileExt, parseTags } from './materials.jsx';
 import { saveFile, getFile, hashFile, newId } from './files.js';
 import { uploadMaterial, materialDownloadUrl } from './lib/learningApi.js';
@@ -34,6 +34,7 @@ import { Planner as ProductivityPlanner, StudyCalendar, Notifications as Product
 import { AdminDashboardV7, AdminUsersV7, AdminModerationV7, AdminLogsV7, AdminAnalyticsV7, AdminAccessDenied } from './adminPhase7.jsx';
 import { isDemoAdmin } from './adminPhase7Store.js';
 import './productivity.css';
+import './patch52.css';
 import { LeaderboardsV2, Missions, StreakPage } from './gamificationPhase5.jsx';
 import './gamificationPhase5.css';
 import { useGamificationSync } from './gamificationStore.js';
@@ -71,20 +72,17 @@ const navGroups = [
     ['Quizzes','/quizzes/ai',BookOpen,['/quizzes']],
   ]},
   { label: 'Social learning', items: [
-    ['Learning Feed','/feed',MessageSquare],
+    ['Study Community','/study-community',MessageSquare,['/study-community','/study-rooms','/feed']],
     ['Friends','/friends',Users],
-    ['Study Rooms','/study-rooms',UserRound],
     ['Challenges','/challenges',Swords],
     ['Missions','/missions',Target],
   ]},
   { label: 'Your progress', items: [
     ['Study Progress','/progress',TrendingUp],
-    ['Study Calendar','/study-calendar',CalendarDays],
+    ['Study Hub','/study-hub',CalendarDays,['/study-hub','/study-calendar','/study-planner','/streaks']],
     ['Leaderboards','/leaderboards',Trophy],
-    ['Study Streaks','/streaks',Flame],
     ['Achievements','/achievements',Medal],
     ['Analytics','/analytics',ChartNoAxesCombined],
-    ['Study Planner','/study-planner',CalendarDays],
   ]},
 ];
 const adminNav = [
@@ -95,6 +93,7 @@ const adminNav = [
   ['Platform Analytics','/admin/analytics',ChartNoAxesCombined],
 ];
 const titleMap = {
+  '/study-community':'Study Community','/study-hub':'Study Hub',
   '/dashboard':'Dashboard','/materials':'My Materials','/materials/upload':'Upload Materials',
   '/reviewers':'My Reviewers','/reviewers/create':'Create AI Reviewer','/study-companion':'Knowl · Study Companion',
   '/flashcards':'Flashcard Library','/quizzes/create':'Create Quiz','/quizzes/attempts':'Quiz History','/feed':'Learning Feed',
@@ -115,15 +114,24 @@ function SideLink({to,match,not,Icon,name,close,badge=0}) {
   const {pathname}=useLocation(); const at=m=>pathname===m||pathname.startsWith(m+'/'); const on=(match||[to]).some(at)&&!(not||[]).some(at);
   return <Link viewTransition to={to} onClick={close} aria-current={on?'page':undefined} className={`nav-link${on?' active':''}`}><Icon size={18}/><span>{name}</span>{badge>0&&<em aria-label={`${badge} pending`}>{badge>99?'99+':badge}</em>}</Link>;
 }
+function NavigationGroup({group,close,requests}) {
+  const {pathname}=useLocation();
+  const active=group.items.some(([,path,,match,not])=>{const at=m=>pathname===m||pathname.startsWith(m+'/');return (match||[path]).some(at)&&!(not||[]).some(at)});
+  const storageKey='knoxia-nav-group:'+group.label;
+  const [open,setOpen]=useState(()=>{try{return localStorage.getItem(storageKey)!=='false'}catch{return true}});
+  useEffect(()=>{if(active)setOpen(true)},[active,pathname]);
+  const toggle=()=>{const next=!open;setOpen(next);try{localStorage.setItem(storageKey,String(next))}catch{}};
+  return <div className="nav-group"><button type="button" className="nav-group-toggle" aria-expanded={open} onClick={toggle}>{group.label}<ChevronDown size={15}/></button><div className={'nav-group-collapse'+(open?' expanded':'')} inert={open?undefined:''}><div>{group.items.map(([name,path,Icon,match,not])=><SideLink key={path} to={path} match={match} not={not} Icon={Icon} name={name} close={close} badge={path==='/friends'?requests:0}/>)}</div></div></div>;
+}
 function Sidebar({admin=false,close}) {
   const [confirming,setConfirming]=useState(false); const nav=useNavigate(); const {logout,role}=useAuth(); const me=useProfile(); const requests=useIncomingCount();
   // Navigate and clear the session in the same event so the login page shows the "logged out" notice, not a redirect.
   const signOut=()=>{close&&close(); nav('/login',{replace:true,state:{notice:'logged-out'}}); logout()};
   return <aside className="sidebar">
-    <div className="sidebar-top"><Logo/><button className="mobile-close" onClick={close}><X size={18}/></button></div>
+    <div className="sidebar-top"><Link to={admin?"/admin/dashboard":"/dashboard"} onClick={close} aria-label="KNOXIA dashboard"><Logo/></Link><button className="mobile-close" onClick={close}><X size={18}/></button></div>
     
     <nav className="side-nav">
-      {!admin ? navGroups.map(group=><div className="nav-group" key={group.label}><label>{group.label}</label>{group.items.map(([name,path,Icon,match,not])=><SideLink key={path} to={path} match={match} not={not} Icon={Icon} name={name} close={close} badge={path==='/friends'?requests:0}/>)}</div>) :
+      {!admin ? navGroups.map(group=><NavigationGroup key={group.label} group={group} close={close} requests={requests}/>) :
       <div className="nav-group"><label>Administration</label>{adminNav.map(([name,path,Icon])=><SideLink key={path} to={path} Icon={Icon} name={name} close={close}/>)}</div>}
     </nav>
     <div className="sidebar-bottom">
@@ -432,6 +440,17 @@ class AppErrorBoundary extends React.Component {
 }
 export default function App() { return <AppErrorBoundary><RouteEffects/><AppRoutes/></AppErrorBoundary>; }
 
+function UnifiedStudyPage({hub=false}) {
+ const [params,setParams]=useSearchParams();
+ const tabs=hub?[['planner','Planner',ProductivityPlanner],['calendar','Calendar',StudyCalendar],['streaks','Streaks',StreakPage]]:[['feed','Learning Feed',Feed],['rooms','Study Rooms',LiveStudyRooms]];
+ const selected=tabs.find(t=>t[0]===params.get('tab'))||tabs[0];
+ const Content=selected[2];
+ return <><h1>{hub?'Study Hub':'Study Community'}</h1><nav className="unified-study-tabs" aria-label={hub?'Study Hub sections':'Community sections'}>{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={selected[0]===id} onClick={()=>setParams(p=>{const next=new URLSearchParams(p);next.set('tab',id);return next})}>{label}</button>)}</nav><Content key={selected[0]}/></>;
+}
+function LegacyStudyRedirect({to,tab}) {
+ const {search,hash}=useLocation();const params=new URLSearchParams(search);params.set('tab',tab);
+ return <Navigate replace to={to+'?'+params.toString()+hash}/>;
+}
 function AppRoutes() {
  const loc=useLocation(); const path=loc.pathname; const {isAuthenticated,ready}=useAuth(); const useProfileForAdmin=useProfile(); const role=isDemoAdmin(useProfileForAdmin) ? 'admin' : 'student';
  // Route protection (demo): see src/session.js for which paths are public, guest-only or private.
@@ -448,10 +467,10 @@ function AppRoutes() {
  const admin=path.startsWith('/admin');
  const title=pageTitle(path);
  return <Shell admin={admin} title={title}><div className="page-fade" key={path}><Routes>
-   <Route path="/dashboard" element={<Dashboard/>}/><Route path="/materials" element={<MaterialLibrary/>}/><Route path="/materials/upload" element={<UploadPage/>}/><Route path="/materials/:id" element={<MaterialDetail/>}/>
+   <Route path="/study-community" element={<UnifiedStudyPage/>}/><Route path="/study-hub" element={<UnifiedStudyPage hub/>}/><Route path="/dashboard" element={<Dashboard/>}/><Route path="/materials" element={<MaterialLibrary/>}/><Route path="/materials/upload" element={<UploadPage/>}/><Route path="/materials/:id" element={<MaterialDetail/>}/>
    <Route path="/reviewers" element={<ReviewerLibrary/>}/><Route path="/reviewers/create" element={<CreateReviewer/>}/><Route path="/reviewers/:id" element={<ReviewerEditor/>}/><Route path="/study-companion" element={<AIStudyCompanion/>}/><Route path="/flashcards" element={<FlashcardLibrary/>}/><Route path="/flashcards/:id" element={<DeckEditor/>}/><Route path="/flashcards/:id/study" element={<FlashStudy/>}/><Route path="/quizzes/create" element={<QuizCreate/>}/><Route path="/quizzes/ai" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/results/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/retake/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/:id/edit" element={<QuizEditor/>}/><Route path="/quizzes/:id/take" element={<QuizTake/>}/><Route path="/quizzes/attempts" element={<QuizHistory/>}/><Route path="/quizzes/attempts/:id" element={<QuizResults/>}/><Route path="/quizzes/attempts/:id/missed" element={<QuizMissed/>}/>
-   <Route path="/feed" element={<Feed/>}/><Route path="/friends" element={<Friends/>}/><Route path="/profile" element={<Profile/>}/><Route path="/profile/:username" element={<Profile/>}/><Route path="/study-rooms" element={<LiveStudyRooms/>}/><Route path="/study-rooms/:id" element={<LiveRoomDetail/>}/><Route path="/study-rooms/:id/quiz/:activityId" element={<GroupQuizPlay/>}/><Route path="/challenges" element={<LiveChallenges/>}/><Route path="/challenges/leaderboard" element={<ChallengeLeaderboard/>}/><Route path="/challenges/:id/play" element={<LiveChallengePlay/>}/>
-   <Route path="/progress" element={<StudyProgress/>}/><Route path="/leaderboards" element={<LeaderboardsV2/>}/><Route path="/achievements" element={<Achievements/>}/><Route path="/analytics" element={<Analytics/>}/><Route path="/study-planner" element={<ProductivityPlanner/>}/><Route path="/study-calendar" element={<StudyCalendar/>}/><Route path="/missions" element={<Missions/>}/><Route path="/streaks" element={<StreakPage/>}/>
+   <Route path="/feed" element={<LegacyStudyRedirect to="/study-community" tab="feed"/>}/><Route path="/friends" element={<Friends/>}/><Route path="/profile" element={<Profile/>}/><Route path="/profile/:username" element={<Profile/>}/><Route path="/study-rooms" element={<LegacyStudyRedirect to="/study-community" tab="rooms"/>}/><Route path="/study-rooms/:id" element={<LiveRoomDetail/>}/><Route path="/study-rooms/:id/quiz/:activityId" element={<GroupQuizPlay/>}/><Route path="/challenges" element={<LiveChallenges/>}/><Route path="/challenges/leaderboard" element={<ChallengeLeaderboard/>}/><Route path="/challenges/:id/play" element={<LiveChallengePlay/>}/>
+   <Route path="/progress" element={<StudyProgress/>}/><Route path="/leaderboards" element={<LeaderboardsV2/>}/><Route path="/achievements" element={<Achievements/>}/><Route path="/analytics" element={<Analytics/>}/><Route path="/study-planner" element={<LegacyStudyRedirect to="/study-hub" tab="planner"/>}/><Route path="/study-calendar" element={<LegacyStudyRedirect to="/study-hub" tab="calendar"/>}/><Route path="/missions" element={<Missions/>}/><Route path="/streaks" element={<LegacyStudyRedirect to="/study-hub" tab="streaks"/>}/>
    <Route path="/settings" element={<ProductivitySettings/>}/><Route path="/notifications" element={<ProductivityNotifications/>}/>
    <Route path="/admin/dashboard" element={role === 'admin' ? <AdminDashboardV7/> : <AdminAccessDenied/>}/><Route path="/admin/users" element={role === 'admin' ? <AdminUsersV7/> : <AdminAccessDenied/>}/><Route path="/admin/moderation" element={role === 'admin' ? <AdminModerationV7/> : <AdminAccessDenied/>}/><Route path="/admin/logs" element={role === 'admin' ? <AdminLogsV7/> : <AdminAccessDenied/>}/><Route path="/admin/analytics" element={role === 'admin' ? <AdminAnalyticsV7/> : <AdminAccessDenied/>}/>
    <Route path="*" element={<NotFound/>}/>
