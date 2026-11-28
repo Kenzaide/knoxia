@@ -395,6 +395,8 @@ function NotFound() { const go=useGo(); return <div className="not-found"><Logo/
 
 const publicTitles = {'/':'Learn smarter. Grow together.','/login':'Log in','/register':'Create account','/forgot-password':'Forgot password','/reset-password':'Reset password','/verify-email':'Verify your email','/welcome':'Welcome','/terms':'Terms and Conditions','/privacy':'Privacy Policy','/onboarding':'Set up your space'};
 function pageTitle(path) {
+  if(path==='/study-community')return 'Study Community';
+  if(path==='/study-hub')return 'Study Hub';
   if (titleMap[path]) return titleMap[path];
   if (path.startsWith('/materials/')) return 'Material Details';
   if (path.startsWith('/profile')) return 'Profile';
@@ -448,6 +450,8 @@ function NestedBack(){
  const {pathname:p}=useLocation();
  const rules=[[/^\/materials\//,'/materials','My Materials'],[/^\/reviewers\//,'/reviewers','My Reviewers'],[/^\/flashcards\//,'/flashcards','Flashcards'],[/^\/quizzes\/attempts\//,'/quizzes/attempts','Quiz History'],[/^\/quizzes\/(?!ai$|attempts$)/,'/quizzes/ai','Quizzes'],[/^\/study-rooms\//,'/study-community?tab=rooms','Study Community'],[/^\/challenges\//,'/challenges','Challenges']];
  const match=rules.find(([pattern])=>pattern.test(p));if(!match)return null;
+ if(p.endsWith('/study')&&p.startsWith('/flashcards/'))return <Link className="patch52-back" to={p.slice(0,-6)}>← Back to deck</Link>;
+ if(p.includes('/study-rooms/')&&p.includes('/quiz/'))return <Link className="patch52-back" to={p.split('/quiz/')[0]}>← Back to room</Link>;
  return <Link className="patch52-back" to={match[1]}>← Back to {match[2]}</Link>;
 }
 function UnifiedStudyPage({hub=false}) {
