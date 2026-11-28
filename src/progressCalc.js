@@ -126,7 +126,22 @@ export function activityEvents(sessions, attempts) {
   return out.sort((a, b) => time(b.date) - time(a.date));
 }
 
-export const studySeconds = (events) => events.reduce((t, e) => t + num(e.secs), 0);
+export function studySeconds(events, from = -Infinity, to = Infinity) {
+  const intervals = (events || []).filter(Boolean).map(e => {
+    const end = time(e.date);
+    return [Math.max(from, end - Math.max(0, num(e.secs)) * 1000), Math.min(to, end)];
+  }).filter(([a,b]) => b > a).sort((a,b) => a[0]-b[0]);
+  let total = 0, end = -Infinity;
+  for (const [a,b] of intervals) {
+    total += Math.max(0, b - Math.max(a,end));
+    end = Math.max(end,b);
+  }
+  return Math.floor(total / 1000);
+}
+export function todayStudySeconds(events, now = new Date()) {
+  const start = new Date(now); start.setHours(0,0,0,0);
+  return studySeconds(events, +start, +now);
+}
 
 /**
  * The current streak and the best streak, in days. The current streak is still alive when the student has not
@@ -147,7 +162,7 @@ export function lastDays(events, now = new Date(), n = 7) {
   events.forEach((e) => { const k = dayKey(e.date); if (!k) return; const x = by.get(k) || { count: 0, secs: 0 }; x.count++; x.secs += num(e.secs); by.set(k, x); });
   return Array.from({ length: n }, (_, i) => {
     const key = shiftDay(today, i - (n - 1)); const [y, m, d] = key.split('-').map(Number); const x = by.get(key) || { count: 0, secs: 0 };
-    return { key, label: new Date(y, m - 1, d, 12).toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 1), count: x.count, secs: x.secs, today: key === today };
+    return { key, label: new Date(y, m - 1, d, 12).toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 1), count: x.count, secs: studySeconds(events, +new Date(y,m-1,d), +new Date(y,m-1,d+1)), today: key === today };
   });
 }
 
