@@ -24,7 +24,7 @@ import { QuizResults, QuizHistory, QuizMissed } from './quizResults.jsx';
 import StudyProgress from './progress.jsx';
 import { useStudyProgress } from './progressStore.js';
 import { GlobalFocusProvider, useGlobalFocus } from './globalFocus.jsx';
-import { dayKey } from './progressCalc.js';
+import { todayStudySeconds } from './progressCalc.js';
 import { fmtTime } from './progressCalc.js';
 import { Friends, FriendAction, SuggestedPeople } from './friends.jsx';
 import Feed from './feed.jsx';
@@ -204,7 +204,7 @@ function Dashboard() { const go=useGo();
   const [said,setSaid]=useState(null); const [clicks,setClicks]=useState(0); const [focusing,setFocusing]=useState(false);
   const focus=useGlobalFocus();
   const hour=new Date().getHours(); const night=hour>=22||hour<5;
-  const today=dayKey(new Date()); const loggedToday=pr.events.filter(e=>dayKey(e.date)===today).reduce((n,e)=>n+(e.secs||0),0); const goal={done:Math.floor((loggedToday+(focus?.pending||0))/60),total:60}; const left=Math.max(0,goal.total-goal.done); const pct=Math.min(100,Math.round(goal.done/goal.total*100));
+  const loggedToday=todayStudySeconds(pr.events); const goal={done:Math.floor(loggedToday/60),total:60}; const left=Math.max(0,goal.total-goal.done); const pct=Math.min(100,Math.round(goal.done/goal.total*100));
   // Real numbers from Study Progress (Patch 15) once there is activity; sample values until then.
   const live=pr.hasActivity; const streak=live?pr.streak.current:0; const first=items[0];
   const resting=night?{pose:'sleepy',text:`It's late, ${firstName}. Review something short, then get some sleep.`}
@@ -415,7 +415,20 @@ function RouteEffects() {
   },[key]);
   return null;
 }
-export default function App() { return <><RouteEffects/><AppRoutes/></>; }
+class AppErrorBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error) { console.error('KNOXIA rendering error', error); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <main style={{maxWidth:480,margin:'15vh auto',padding:24,color:'var(--text)'}}>
+      <h1>Something went wrong</h1><p>Your saved data has not been cleared. Try reloading the page.</p>
+      <button type="button" onClick={()=>window.location.reload()}>Reload page</button>
+      <p><a href="/dashboard">Return to Dashboard</a></p>
+    </main>;
+  }
+}
+export default function App() { return <AppErrorBoundary><RouteEffects/><AppRoutes/></AppErrorBoundary>; }
 
 function AppRoutes() {
  const loc=useLocation(); const path=loc.pathname; const {isAuthenticated,ready}=useAuth(); const useProfileForAdmin=useProfile(); const role=isDemoAdmin(useProfileForAdmin) ? 'admin' : 'student';
