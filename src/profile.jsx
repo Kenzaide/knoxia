@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Camera, Trash2, AlertCircle, Info } from 'lucide-react';
-import { useProfile, updateProfile, profileError, YEARS, BIO_MAX } from './accounts.js';
+import { useProfile, saveAuthenticatedProfile, profileError, YEARS, BIO_MAX } from './accounts.js';
 import { fileToAvatar, AVATAR_ACCEPT } from './avatar.js';
 import { toast } from './materials.jsx';
 
@@ -35,10 +35,10 @@ function ProfileForm({ p }) {
     try { const url = await fileToAvatar(x); setF((v) => ({ ...v, avatar: url })); } catch (ex) { setPhotoErr(ex.message || 'That picture could not be used.'); }
     setBusy(false);
   };
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault(); if (!dirty) return;
     const msg = profileError(f, p.id); if (msg) return setErr(msg);
-    const r = updateProfile(p.email, f); if (r.error) return setErr(r.error);
+    setBusy(true); let r; try { r = await saveAuthenticatedProfile(f); } catch (e) { r = {error:e.message}; } finally { setBusy(false); } if (r.error) return setErr(r.error);
     setErr(''); toast('Profile updated');
   };
 
@@ -79,18 +79,17 @@ function ProfileForm({ p }) {
     <fieldset><legend>Account information</legend>
       <div className="form-grid">
         <Field label="Username" hint="Your public handle. Others find you as @username."><input className="field" required autoComplete="username" value={f.username} onChange={set('username')} /></Field>
-        <Field label="Email address" hint="Your sign-in email. Changing it will need email verification once the backend is connected."><input className="field" type="email" value={p.email} readOnly disabled /></Field>
+        <Field label="Email address" hint="Your sign-in email. Changing it will need email verification."><input className="field" type="email" value={p.email} readOnly disabled /></Field>
       </div>
       <dl className="account-facts">
-        <div><dt>Member since</dt><dd>{memberSince(p.createdAt) || 'Today'}</dd></div>
-        <div><dt>Account status</dt><dd>{p.demo ? 'Demo account' : p.verified ? 'Email verified' : 'Email not verified'}</dd></div>
+        <div><dt>Member since</dt><dd>{memberSince(p.createdAt) || 'Unavailable'}</dd></div>
+        <div><dt>Account status</dt><dd>{p.verified ? 'Email verified' : 'Email not verified'}</dd></div>
       </dl>
-      {p.demo && <div className="notice" role="note"><Info size={16} />This is a demo account (any email signs in while there is no backend). Your profile is still saved in this browser.</div>}
     </fieldset>
 
     {err && <div className="notice error" role="alert"><AlertCircle size={16} />{err}</div>}
     <div className="form-actions">
-      <button type="submit" className="btn primary" disabled={!dirty}><span>Save changes</span></button>
+      <button type="submit" className="btn primary" disabled={!dirty || busy}><span>Save changes</span></button>
       <button type="button" className="btn outline" disabled={!dirty} onClick={() => { setF(base); setErr(''); setPhotoErr(''); }}><span>Discard</span></button>
     </div>
   </form>;
