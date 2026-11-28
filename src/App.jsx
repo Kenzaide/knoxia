@@ -5,7 +5,7 @@ import { useMaterials, toast, colorOf, fmtSize, fmtDate, SUBJECTS, MAX_MB, MAX_B
 import { saveFile, getFile, hashFile, newId } from './files.js';
 import { uploadMaterial, materialDownloadUrl } from './lib/learningApi.js';
 import { ReviewerEditor, SavedReviewers, Challenges, ChallengePlay, Leaderboards, Analytics, Planner, Notifications, SettingsPage, Moderation, Logs } from './pages.jsx';
-import { useNotes } from './data.js';
+import { useNotes, usePlan } from './data.js';
 import { authPage } from './auth.jsx';
 import { Knowl, KnowlAvatar } from './knowl.jsx';
 import { ThemeToggle } from './theme.jsx';
@@ -440,12 +440,23 @@ class AppErrorBoundary extends React.Component {
 }
 export default function App() { return <AppErrorBoundary><RouteEffects/><AppRoutes/></AppErrorBoundary>; }
 
+function HubSummary(){
+ const pr=useStudyProgress();const [tasks]=usePlan();const minutes=Math.floor(todayStudySeconds(pr.events)/60);
+ const today=new Date();const day=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+ return <div className="stats-grid compact"><StatCard label="Today's goal" value={minutes+' / 60 min'} icon={Target}/><StatCard label="Study time today" value={fmtTime(todayStudySeconds(pr.events))} icon={Clock3}/><StatCard label="Current streak" value={pr.streak.current+' days'} icon={Flame}/><StatCard label="Upcoming deadlines" value={tasks.filter(t=>!t.done&&t.kind==='deadline'&&t.date>=day).length} icon={CalendarDays}/><StatCard label="Pending tasks" value={tasks.filter(t=>!t.done).length} icon={ClipboardList}/></div>;
+}
+function NestedBack(){
+ const {pathname:p}=useLocation();
+ const rules=[[/^\/materials\//,'/materials','My Materials'],[/^\/reviewers\//,'/reviewers','My Reviewers'],[/^\/flashcards\//,'/flashcards','Flashcards'],[/^\/quizzes\/attempts\//,'/quizzes/attempts','Quiz History'],[/^\/quizzes\/(?!ai$|attempts$)/,'/quizzes/ai','Quizzes'],[/^\/study-rooms\//,'/study-community?tab=rooms','Study Community'],[/^\/challenges\//,'/challenges','Challenges']];
+ const match=rules.find(([pattern])=>pattern.test(p));if(!match)return null;
+ return <Link className="patch52-back" to={match[1]}>← Back to {match[2]}</Link>;
+}
 function UnifiedStudyPage({hub=false}) {
  const [params,setParams]=useSearchParams();
  const tabs=hub?[['planner','Planner',ProductivityPlanner],['calendar','Calendar',StudyCalendar],['streaks','Streaks',StreakPage]]:[['feed','Learning Feed',Feed],['rooms','Study Rooms',LiveStudyRooms]];
  const selected=tabs.find(t=>t[0]===params.get('tab'))||tabs[0];
  const Content=selected[2];
- return <><h1>{hub?'Study Hub':'Study Community'}</h1><nav className="unified-study-tabs" aria-label={hub?'Study Hub sections':'Community sections'}>{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={selected[0]===id} onClick={()=>setParams(p=>{const next=new URLSearchParams(p);next.set('tab',id);return next})}>{label}</button>)}</nav><Content key={selected[0]}/></>;
+ return <><h1>{hub?'Study Hub':'Study Community'}</h1>{hub&&<HubSummary/>}<nav className="unified-study-tabs" aria-label={hub?'Study Hub sections':'Community sections'}>{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={selected[0]===id} onClick={()=>setParams(p=>{const next=new URLSearchParams(p);next.set('tab',id);return next})}>{label}</button>)}</nav><Content key={selected[0]}/></>;
 }
 function LegacyStudyRedirect({to,tab}) {
  const {search,hash}=useLocation();const params=new URLSearchParams(search);params.set('tab',tab);
@@ -466,7 +477,7 @@ function AppRoutes() {
  if(!isAuthenticated) return <Navigate to="/login" replace/>; // safety net: never render the app shell without a session
  const admin=path.startsWith('/admin');
  const title=pageTitle(path);
- return <Shell admin={admin} title={title}><div className="page-fade" key={path}><Routes>
+ return <Shell admin={admin} title={title}><div className="page-fade" key={path}><NestedBack/><Routes>
    <Route path="/study-community" element={<UnifiedStudyPage/>}/><Route path="/study-hub" element={<UnifiedStudyPage hub/>}/><Route path="/dashboard" element={<Dashboard/>}/><Route path="/materials" element={<MaterialLibrary/>}/><Route path="/materials/upload" element={<UploadPage/>}/><Route path="/materials/:id" element={<MaterialDetail/>}/>
    <Route path="/reviewers" element={<ReviewerLibrary/>}/><Route path="/reviewers/create" element={<CreateReviewer/>}/><Route path="/reviewers/:id" element={<ReviewerEditor/>}/><Route path="/study-companion" element={<AIStudyCompanion/>}/><Route path="/flashcards" element={<FlashcardLibrary/>}/><Route path="/flashcards/:id" element={<DeckEditor/>}/><Route path="/flashcards/:id/study" element={<FlashStudy/>}/><Route path="/quizzes/create" element={<QuizCreate/>}/><Route path="/quizzes/ai" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/results/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/retake/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/:id/edit" element={<QuizEditor/>}/><Route path="/quizzes/:id/take" element={<QuizTake/>}/><Route path="/quizzes/attempts" element={<QuizHistory/>}/><Route path="/quizzes/attempts/:id" element={<QuizResults/>}/><Route path="/quizzes/attempts/:id/missed" element={<QuizMissed/>}/>
    <Route path="/feed" element={<LegacyStudyRedirect to="/study-community" tab="feed"/>}/><Route path="/friends" element={<Friends/>}/><Route path="/profile" element={<Profile/>}/><Route path="/profile/:username" element={<Profile/>}/><Route path="/study-rooms" element={<LegacyStudyRedirect to="/study-community" tab="rooms"/>}/><Route path="/study-rooms/:id" element={<LiveRoomDetail/>}/><Route path="/study-rooms/:id/quiz/:activityId" element={<GroupQuizPlay/>}/><Route path="/challenges" element={<LiveChallenges/>}/><Route path="/challenges/leaderboard" element={<ChallengeLeaderboard/>}/><Route path="/challenges/:id/play" element={<LiveChallengePlay/>}/>
