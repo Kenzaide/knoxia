@@ -46,7 +46,7 @@ export function LiveRoomDetail(){
  const [r,m,c]=await Promise.all([supabase.from('study_rooms_live').select('*').eq('id',id).maybeSingle(),supabase.from('study_room_members_live').select('*').eq('room_id',id),supabase.from('study_room_messages_live').select('*').eq('room_id',id).order('created_at',{ascending:false}).limit(200)]);
  if(r.error)setError(r.error.message);else setRoom(r.data);setMembers(m.data||[]);if(!c.error)setMessages((c.data||[]).slice().reverse());
  },[id,user?.id]);
- useEffect(()=>{load();const t=setInterval(load,2500);return()=>clearInterval(t)},[load]);
+ useEffect(()=>{load();if(!supabase||!user)return;const channel=supabase.channel('patch52-room:'+id).on('postgres_changes',{event:'*',schema:'public',table:'study_room_messages_live',filter:'room_id=eq.'+id},load).on('postgres_changes',{event:'*',schema:'public',table:'study_room_members_live',filter:'room_id=eq.'+id},load).subscribe();const t=setInterval(load,2500);return()=>{clearInterval(t);supabase.removeChannel(channel)}},[load,id,user?.id]);
  useEffect(()=>{const ids=[...new Set([...members.map(m=>m.user_id),...messages.map(m=>m.author_id)])];if(!ids.length||!supabase)return;
  let active=true;supabase.from('profiles').select('id,display_name,username').in('id',ids).then(({data})=>{if(active&&data)setNames(Object.fromEntries(data.map(p=>[p.id,p.display_name||p.username||'Student'])))});return()=>{active=false}},[members,messages]);
  useEffect(()=>{const el=messageList.current;if(el&&follow.current)el.scrollTop=el.scrollHeight},[messages.at(-1)?.id]);
