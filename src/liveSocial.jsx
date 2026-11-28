@@ -4,7 +4,7 @@ import {supabase} from './lib/supabase.js';
 import {useAuth} from './session.js';
 import {useFriends} from './friendsStore.js';
 import {QuizRunner} from './quizRunner.jsx';
-import {ConfirmDialog} from './ui.jsx';
+import {ConfirmDialog, PageSkeleton} from './ui.jsx';
 import {XCircle, Ban} from 'lucide-react';
 const Btn=({children,...props})=><button type="button" className="btn primary" {...props}>{children}</button>;
 function useRows(table,query){
@@ -54,16 +54,17 @@ export function LiveRoomDetail(){
  async function send(e){e.preventDefault();if(!text.trim())return;const {error}=await supabase.from('study_room_messages_live').insert({room_id:id,author_id:user.id,body:text.trim()});if(error)setError(error.message);else{setText('');load();}}
  async function join(){const {error}=await supabase.from('study_room_members_live').insert({room_id:id,user_id:user.id});if(error&&error.code!=='23505')setError(error.message);else load();}
  async function leave(){const {error}=await supabase.from('study_room_members_live').delete().eq('room_id',id).eq('user_id',user.id);if(error)setError(error.message);else nav('/study-rooms');}
- async function del(){if(!window.confirm('Delete this room and all messages?'))return;const {error}=await supabase.from('study_rooms_live').delete().eq('id',id).eq('owner_id',user.id);if(error)setError(error.message);else nav('/study-rooms');}
- if(!room)return <div className="panel" style={{padding:24}}>Loading room… {error}</div>;
- return <><div className="section-title"><div><h2>{room.name}</h2><p>{room.topic||'Study together'} · {members.length} members</p></div><Link to="/study-rooms">All rooms</Link></div>
+ const [confirmDelete,setConfirmDelete]=useState(false),[deleting,setDeleting]=useState(false);
+ async function del(){if(deleting)return;setDeleting(true);setConfirmDelete(false);try{const {error}=await supabase.from('study_rooms_live').delete().eq('id',id).eq('owner_id',user.id);if(error)setError(error.message);else nav('/study-rooms');}catch(e){setError(e.message||'Unable to delete room');}finally{setDeleting(false);}}
+ if(!room)return error?<div className="panel" role="alert" style={{padding:24}}>{error} <Link to="/study-rooms">Back to rooms</Link></div>:<PageSkeleton cards/>;
+ return <><div className="section-title"><div><h2>{room.name}</h2><p>{room.topic||'Study together'} · {members.length} members</p></div><Link className="btn outline" to="/study-rooms">← Back to rooms</Link></div>
  {error&&<p className="notice error" role="alert">{error}</p>}
  {!member?<div className="panel" style={{padding:24}}><p>Join to see the conversation and send messages.</p><Btn onClick={join}>Join room</Btn></div>:
  <div className="chat-layout"><div className="panel" style={{padding:20,minHeight:460,display:'flex',flexDirection:'column',gap:12}}>
  <div style={{flex:1,maxHeight:480,overflowY:'auto'}} role="log" aria-label="Room messages">{messages.length===0?<p>No messages yet. Say hello!</p>:messages.map(m=><div key={m.id} style={{marginBottom:12,textAlign:m.author_id===user.id?'right':'left'}}><small>{m.author_id===user.id?'You':names[m.author_id]||'Student'} · {time(m.created_at)}</small><p style={{padding:12,background:'var(--surface-2,#eef3ff)',borderRadius:12,whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{m.body}</p></div>)}<div ref={bottom}/></div>
  <form onSubmit={send} style={{display:'flex',gap:8}}><input className="field" style={{flex:1}} placeholder="Message your study group…" maxLength={1000} value={text} onChange={e=>setText(e.target.value)}/><button className="btn primary" type="submit">Send</button></form></div>
  <div className="panel" style={{padding:20,alignSelf:'start'}}><h3>Members ({members.length})</h3><div style={{display:'grid',gap:8,margin:'12px 0'}}>{members.map(m=><div key={m.user_id} style={{display:'flex',alignItems:'center',gap:8}}><span className="avatar sm">{(names[m.user_id]||'S').slice(0,2).toUpperCase()}</span><span>{m.user_id===user.id?'You':names[m.user_id]||'Student'}{m.user_id===room.owner_id?' · Host':''}</span></div>)}</div><p>Messages update automatically.</p><FocusTimer/>
- {room.owner_id===user.id?<Btn onClick={del}>Delete room</Btn>:<Btn onClick={leave}>Leave room</Btn>}</div></div>}</>;
+ {room.owner_id===user.id?<button className="btn outline" disabled={deleting} onClick={()=>setConfirmDelete(true)}>{deleting?"Deleting…":"Delete room"}</button>:<Btn onClick={leave}>Leave room</Btn>}</div></div>}{confirmDelete&&<ConfirmDialog title="Delete study room?" body="This permanently removes the room and its messages." confirmLabel="Delete room" onCancel={()=>setConfirmDelete(false)} onConfirm={del}/>}</>;
 }
 export function LiveChallenges(){
  const {user}=useAuth();const friends=useFriends();const [opponent,setOpponent]=useState(''),[title,setTitle]=useState('Study quiz battle'),[error,setError]=useState(''),[materials,setMaterials]=useState([]),[materialId,setMaterialId]=useState(''),[generating,setGenerating]=useState(false),[difficulty,setDifficulty]=useState('medium'),[count,setCount]=useState(5),[limit,setLimit]=useState(0),[tab,setTab]=useState('active'),[pendingAction,setPendingAction]=useState(null),[actionBusy,setActionBusy]=useState(false);
