@@ -25,3 +25,19 @@
 .knoxia-legal-inner{display:flex;flex-direction:column;max-height:85dvh;}
 .knoxia-legal-inner header,.knoxia-legal-inner footer{display:flex;align-items:center;justify-content:space-between;padding:20px;gap:12px;flex-shrink:0;}
 .knoxia-legal-inner h2{margin:0;font-size:1.25rem;}.knoxia-legal-body{overflow:auto;min-height:0;padding:0 20px 12px;line-height:1.65;}.knoxia-legal-body h3{font-size:1rem;margin:18px 0 6px;}.knoxia-legal-body p{margin:0 0 12px;}.knoxia-legal-inner footer{justify-content:flex-end;}.knoxia-legal-inner footer .btn{width:auto;min-width:100px;}.knoxia-legal-dialog .btn{margin:0;}
+
+/* Patch 55.3 — one scroll region and inline legal links. */
+html:has(.knoxia-legal-dialog[open]),body:has(.knoxia-legal-dialog[open]){overflow:hidden}
+.knoxia-legal-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(640px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:hidden;border:1px solid var(--border);background:var(--card);color:inherit}
+.knoxia-legal-inner{max-height:min(80dvh,calc(100dvh - 34px));min-height:0;overflow:hidden}
+.knoxia-legal-inner>header,.knoxia-legal-inner>footer{position:static;width:100%;margin:0;box-sizing:border-box;background:var(--card)}
+.knoxia-legal-inner>header{border-bottom:1px solid var(--border)}
+.knoxia-legal-inner>footer{border-top:1px solid var(--border);justify-content:flex-end}
+.knoxia-legal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:16px 20px}
+.knoxia-legal-body>p:first-child{color:var(--muted);font-size:13px}
+.knoxia-auth-screen .register-grid>.agree{margin:0;align-items:baseline!important;gap:8px!important;line-height:1.6}
+.knoxia-auth-screen .register-grid>.agree input[type=checkbox]{flex:0 0 auto;width:16px;height:16px;margin:0;align-self:flex-start;margin-top:4px;accent-color:#2563eb}
+.knoxia-auth-screen .register-grid>.agree span{min-width:0}
+.knoxia-auth-screen .agree .otp-link{display:inline;padding:0;margin:0;color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:600;transition:color .15s ease}
+.knoxia-auth-screen .agree .otp-link:hover,.knoxia-auth-screen .agree .otp-link:focus-visible{color:#5285ef}
+@media(max-width:480px){.knoxia-legal-inner>header,.knoxia-legal-inner>footer{padding:14px 16px}.knoxia-legal-body{padding:12px 16px}}
