@@ -121,7 +121,7 @@ function NavigationGroup({group,close,requests}) {
   const [open,setOpen]=useState(()=>{try{return localStorage.getItem(storageKey)!=='false'}catch{return true}});
   useEffect(()=>{if(active)setOpen(true)},[active,pathname]);
   const toggle=()=>{const next=!open;setOpen(next);try{localStorage.setItem(storageKey,String(next))}catch{}};
-  return <div className="nav-group"><button type="button" className="nav-group-toggle" aria-expanded={open} onClick={toggle}>{group.label}<ChevronDown size={15}/></button><div className={'nav-group-collapse'+(open?' expanded':'')} inert={open?undefined:''}><div>{group.items.map(([name,path,Icon,match,not])=><SideLink key={path} to={path} match={match} not={not} Icon={Icon} name={name} close={close} badge={path==='/friends'?requests:0}/>)}</div></div></div>;
+  return <div className="nav-group"><button type="button" className="nav-group-toggle" aria-expanded={open} onClick={toggle}>{group.label}<ChevronDown size={15}/></button><div className={'nav-group-collapse'+(open?' expanded':'')} aria-hidden={!open} ref={el=>{if(el)el.inert=!open}}><div>{group.items.map(([name,path,Icon,match,not])=><SideLink key={path} to={path} match={match} not={not} Icon={Icon} name={name} close={close} badge={path==='/friends'?requests:0}/>)}</div></div></div>;
 }
 function Sidebar({admin=false,close}) {
   const [confirming,setConfirming]=useState(false); const nav=useNavigate(); const {logout,role}=useAuth(); const me=useProfile(); const requests=useIncomingCount();
