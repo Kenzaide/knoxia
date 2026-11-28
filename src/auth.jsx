@@ -137,13 +137,27 @@ export function Welcome() {
     <div className="welcome-actions"><button className="btn primary" onClick={() => nav('/materials/upload')}>Upload your first file</button><button className="btn outline" onClick={() => nav('/dashboard')}>Go to dashboard</button></div></Card></Shell>;
 }
 
-const LEGAL = {
-  '/terms': ['Terms and Conditions', [['Using KNOXIA', 'KNOXIA is a study platform for students. You agree to use it for lawful learning purposes and to keep your account details accurate.'], ['Your content', 'You own the materials you upload. You give KNOXIA permission to process them to create reviewers, flashcards and quizzes for you.'], ['Community conduct', 'Do not post harmful, misleading or infringing content. Reported content may be removed by moderators.'], ['Changes', 'We may update these terms. Continued use after an update means you accept it.']]],
-  '/privacy': ['Privacy Policy', [['What we collect', 'Account details (name, email, username), academic details (student ID, college, program, year level) and the materials you upload.'], ['How we use it', 'To run your account, personalize your dashboard, study groups and leaderboards, and generate study tools from your materials.'], ['Sharing', 'Your materials are private by default. Profile details are shown to others only as your privacy settings allow.'], ['Your choices', 'You can edit or delete your data from Settings, or contact support.']]],
+export const LEGAL_VERSION = '2026-11-29';
+export const LEGAL = {
+ '/terms': ['Terms and Conditions', [
+ ['Account and eligibility','KNOXIA provides study tools and community features. Provide accurate account information, protect your credentials and use only accounts you are authorized to access. If you are a minor, obtain any permission required by applicable law.'],
+ ['Learning materials','Upload only materials you own or have permission to use. You retain your rights and authorize processing, storage and display as necessary to provide the service and honor your sharing choices. Do not upload confidential records or other people’s personal information without authorization.'],
+ ['AI learning tools','Reviewers, flashcards, quizzes and study companion responses may contain errors. Verify outputs against reliable sources and follow your school’s academic integrity rules. AI outputs are not a guarantee of grades or accuracy.'],
+ ['Community standards','Do not harass, impersonate, spam, distribute malware, infringe copyright or attempt unauthorized access. Respect other learners and use reporting tools for abusive content. Access or content may be restricted to protect users and the service.'],
+ ['Availability and changes','Features may change or become unavailable. Keep copies of important study materials. Material changes to these terms will be communicated as appropriate. Nothing in these terms limits rights that cannot lawfully be waived.']
+ ]],
+ '/privacy': ['Privacy Policy', [
+ ['Information processed','KNOXIA processes account identifiers, email, profile and academic details you provide, uploaded files, generated study content, community interactions and study activity. Authentication and service logs may also be processed.'],
+ ['Purposes','Information supports authentication, email verification, password recovery, study tools, progress tracking, community features, moderation and security. Processing must have an applicable lawful basis under the Philippine Data Privacy Act of 2012 and other applicable law.'],
+ ['Service providers','Supabase supports authentication, database and storage; Brevo handles transactional email; Google Gemini processes content submitted to AI tools. Avoid submitting sensitive or confidential information to AI features. Providers may process information outside the Philippines under their applicable terms.'],
+ ['Sharing and visibility','Content and profile information may be visible to other users according to the feature and your sharing settings. Authorized administrators may access information necessary for moderation, security and operation.'],
+ ['Retention and security','Information is retained as needed to operate the service, meet legal obligations and address security issues. No online service can guarantee absolute security. Keep your credentials private.'],
+ ['Your rights','Subject to applicable law, you may request access, correction, erasure or blocking, object to processing, request portability and complain to the National Privacy Commission. Contact the KNOXIA administrator through the project’s GitHub repository to exercise your rights; do not post personal information in public issues.']
+ ]]
 };
 export function Legal_({ path }) {
   const nav = useNavigate(); const from = useLocation().state?.from || '/login'; const [title, secs] = LEGAL[path];
-  return <Shell wide><div className="auth-card wide legal-doc"><h1>{title}</h1><p className="auth-legal">Draft for the prototype. Have it reviewed before launch.</p>{secs.map(([h, t]) => <section key={h}><h2>{h}</h2><p>{t}</p></section>)}<div className="auth-switch"><button type="button" className="btn primary" onClick={() => nav(from)}>{from === '/register' ? 'Back to sign up' : 'Back to log in'}</button></div></div></Shell>;
+  return <Shell wide><div className="auth-card wide legal-doc"><h1>{title}</h1><p className="auth-legal">Effective date: November 29, 2026</p>{secs.map(([h, t]) => <section key={h}><h2>{h}</h2><p>{t}</p></section>)}<div className="auth-switch"><button type="button" className="btn primary" onClick={() => nav(from)}>{from === '/register' ? 'Back to sign up' : 'Back to log in'}</button></div></div></Shell>;
 }
 
 export function authPage(path) {
