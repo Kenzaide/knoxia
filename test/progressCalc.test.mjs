@@ -81,7 +81,7 @@ test('streaks: alive until a full day is missed, best streak kept', () => {
 test('lastDays covers 7 days ending today', () => {
   const w = lastDays([{ date: at('2026-11-17'), secs: 30 }, { date: at('2026-11-17'), secs: 30 }, { date: at('2026-11-11') }, { date: at('2026-11-10') }], NOW);
   assert.equal(w.length, 7); assert.equal(w[0].key, '2026-11-11'); assert.equal(w[6].key, '2026-11-17'); assert.equal(w[6].today, true);
-  assert.deepEqual([w[6].count, w[6].secs, w[0].count], [2, 60, 1]); // the 10th is outside the window
+  assert.deepEqual([w[6].count, w[6].secs, w[0].count], [2, 30, 1]); // overlapping sessions count once; the 10th is outside the window
 });
 
 test('buildProgress works with nothing saved', () => {

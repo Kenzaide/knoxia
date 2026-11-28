@@ -112,7 +112,7 @@ export default function AIStudyCompanion() {
      <div><b>Knowl · KNOXIA Companion</b><small><i/> {busy ? 'Thinking…' : 'Ready to help'}</small></div>
      <button className="plain-icon" type="button" title="New conversation" aria-label="New conversation" onClick={newChat} disabled={busy}><Plus size={19}/></button>
     </div>
-    <div className="chat-messages" aria-live="polite" style={{minHeight:340, maxHeight:520, overflowY:'auto'}}>
+    <div className="chat-messages" aria-live="polite" style={{minHeight:220, height:'clamp(220px, 48dvh, 520px)', overflowY:'auto'}}>
      {!messages.length && <div className="message assistant"><KnowlAvatar pose="default" size={30} className="mini"/><div className="bubble">Hoot! I'm Knowl, your KNOXIA Study Companion. Ask me about your uploaded materials or a topic you'd like to understand!</div></div>}
      {messages.map((m) => <div className={`message ${m.role}`} key={m.id}>
       {m.role === 'assistant' && <KnowlAvatar pose="default" size={30} className="mini"/>}
@@ -152,7 +152,7 @@ export default function AIStudyCompanion() {
      <MessageSquare size={22} style={{opacity:.45}}/>
      <span className="muted" style={{fontSize:13}}>Your conversations will appear here.</span>
     </div>}
-    <div role="list" aria-label="Saved conversations" style={{display:'grid',gap:8,maxHeight:320,overflowY:'auto',paddingRight:3}}>
+    <div role="list" aria-label="Saved conversations" style={{display:'grid',gap:8,maxHeight:'clamp(160px, 36dvh, 420px)',overflowY:'auto',paddingRight:3}}>
      {chats.map(c=><div role="listitem" key={c.id} style={{display:'flex',alignItems:'center',gap:6,minWidth:0,border:'1px solid '+(c.id===id?'#8fb4ff':'#dce5f4'),borderRadius:12,background:c.id===id?'rgba(37,99,235,.09)':'var(--surface, #fff)',padding:'5px 6px 5px 10px',transition:'border-color .15s ease'}}>
       <button type="button" disabled={busy} onClick={()=>open(c)} aria-current={c.id===id?'true':undefined} title={c.title} style={{display:'flex',alignItems:'center',gap:10,flex:1,minWidth:0,border:0,background:'transparent',color:'inherit',font:'inherit',textAlign:'left',cursor:busy?'not-allowed':'pointer',padding:'7px 2px'}}>
        <MessageSquare size={17} style={{flexShrink:0,color:c.id===id?'#2563eb':'#7185a4'}}/>

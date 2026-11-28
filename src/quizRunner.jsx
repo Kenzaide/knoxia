@@ -49,6 +49,19 @@ export function QuizRunner({ qs, label = 'QUIZ', exitTo = '/dashboard', onFinish
     const warn = (e) => { if (!finished.current) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
   }, [answered > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Guard shell links as well as the quiz's own Exit button.
+  useEffect(() => {
+    if (!answered) return;
+    const guard = e => {
+      const link=e.target instanceof Element?e.target.closest('a[href]'):null;
+      if(!link||finished.current||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||link.target==='_blank')return;
+      const target=new URL(link.href,window.location.href);
+      if(target.origin!==window.location.origin||target.pathname===window.location.pathname)return;
+      if(!window.confirm('Leave this quiz? Your unsaved answers will be lost.')){e.preventDefault();e.stopPropagation();}
+    };
+    document.addEventListener('click',guard,true);
+    return ()=>document.removeEventListener('click',guard,true);
+  },[answered>0]);
   useEffect(() => { if (reviewing && reviewHead.current) reviewHead.current.focus(); }, [reviewing]);
 
   const go = (k) => { setI(Math.max(0, Math.min(total - 1, k))); setReviewing(false); };
