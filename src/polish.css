@@ -192,6 +192,8 @@
 /* --- Layout shift: keep the scrollbar gutter reserved so content does not jump when a modal opens
        (page scroll is locked) or when a page becomes tall enough to scroll. --- */
 html{scrollbar-gutter:stable}
+/* Signed-in pages should not reserve an empty scrollbar strip on short pages. */
+html:has(.app-shell){scrollbar-gutter:auto}
 @supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
 @supports (scrollbar-gutter:stable){html:has(.dialog-overlay),html:has(.kn-confirm-overlay){overflow:hidden}}
 .kn-select.compact{width:auto;min-width:0}
