@@ -51,8 +51,8 @@ function useShared(key, read) { const subscribe = useCallback((fn) => local.subs
 export function usePersonActivity(person, mine) {
   // Until an account saves its own library or decks, the app shows the sample ones (see materials.jsx and flashcards.js), so read them the same way.
   const storedMaterials = useStoredOf(person, mine, MATERIALS_KEY, null); const storedDecks = useStoredOf(person, mine, DECKS_KEY, null);
-  const materials = Array.isArray(storedMaterials) ? storedMaterials : person && (person.email || mine) ? SEED_MATERIALS : EMPTY_LIST;
-  const decks = Array.isArray(storedDecks) ? storedDecks : person && (person.email || mine) ? SEED_DECKS : EMPTY_LIST;
+  const materials = Array.isArray(storedMaterials) ? storedMaterials : EMPTY_LIST;
+  const decks = Array.isArray(storedDecks) ? storedDecks : EMPTY_LIST;
   const reviewers = list(useStoredOf(person, mine, KEYS.reviewers, EMPTY_LIST));
   const attempts = list(useStoredOf(person, mine, KEYS.attempts, EMPTY_LIST));
   const log = useStoredOf(person, mine, PROGRESS_KEY, EMPTY_OBJ);
