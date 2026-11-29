@@ -76,7 +76,7 @@ export function StudyCalendar() {
 }
 
 export function Notifications() {
-  const nav=useNavigate();const [notes,setNotes]=useNotes();const [tasks]=usePlan();const [settings]=useSettings();const [filter,setFilter]=useState('All');
+  const nav=useNavigate();const [rawNotes,setNotes]=useNotes();const notes=Array.isArray(rawNotes)?rawNotes.filter(Boolean):[];const [tasks]=usePlan();const [settings]=useSettings();const [filter,setFilter]=useState('All');
   const due=cleanTasks(tasks).filter(t=>!t.done&&t.date<=today()&&t.date>=dayKey(new Date(Date.now()-86400000*7)));
   const reminders=settings.reminders===false?[]:due.map(t=>({id:`reminder-${t.id}`,t:t.date<today()?'Overdue study task':'Study task due today',s:t.title,to:'/study-planner',read:false,virtual:true}));
   const all=[...reminders,...notes];const visible=all.filter(x=>filter==='All'||(filter==='Unread'?!x.read:filter==='Reminders'?x.virtual:x.read));
@@ -84,7 +84,7 @@ export function Notifications() {
   return <><Section title="Notifications" subtitle="Stay on top of learning updates and reminders." action={button('Mark all read',()=>setNotes(a=>a.map(x=>({...x,read:true}))),Check,'outline')}/>
     <div className="phase6-toolbar"><div className="segmented" role="group" aria-label="Notification filter">{['All','Unread','Reminders','Read'].map(t=><button key={t} className={filter===t?'selected':''} onClick={()=>setFilter(t)}>{t}</button>)}</div><span className="muted-sm">{notes.filter(x=>!x.read).length} unread updates · {reminders.length} task reminders</span></div>
     <div className="panel list-panel">{!visible.length&&<p className="muted">You're all caught up.</p>}{visible.map(x=><div className="phase6-task" key={x.id}><div className={`activity-dot ${x.read?'blue':'orange'}`}><Bell size={17}/></div><button type="button" className="phase6-note" onClick={()=>{if(!x.virtual)mark(x.id);nav(x.to||'/notifications');}}><b>{x.t}</b><small>{x.s}</small></button><span className="row-status">{x.virtual?'Reminder':x.read?'Read':'New'}</span>{!x.virtual&&<button className="plain-icon" title="Dismiss" aria-label={`Dismiss ${x.t}`} onClick={()=>setNotes(a=>a.filter(y=>y.id!==x.id))}><X size={17}/></button>}</div>)}</div>
-    <p className="muted-sm" style={{marginTop:12}}>Reminders appear in-app when a task is due or overdue. Background push and email delivery require a backend.</p></>;
+    <p className="muted-sm" style={{marginTop:12}}>Reminders appear in-app when a task is due or overdue. </p></>;
 }
 
 const SETTINGS_TABS=['Profile','Privacy','Notifications','Appearance','Dashboard','Account'];
@@ -93,7 +93,7 @@ export function SettingsPage() {
   return <><Section title="Settings" subtitle="Make KNOXIA work the way you study."/><div className="settings-layout"><div className="panel settings-menu">{SETTINGS_TABS.map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="panel settings-form">
     {tab==='Profile'&&<ProfileEditor/>}
     {tab==='Privacy'&&<PrivacySettings/>}
-    {tab==='Notifications'&&<><h3>Notification preferences</h3><p className="muted">Changes save as soon as you make them.</p><label className="phase6-setting"><span><b>Show study task reminders</b><small>Lists tasks that are due or overdue at the top of your Notifications page.</small></span><input type="checkbox" checked={settings.reminders!==false} onChange={e=>{setSettings(s=>({...s,reminders:e.target.checked}));toast(e.target.checked?'Task reminders on':'Task reminders off');}}/></label><p className="muted-sm" style={{marginTop:12}}>Email and push delivery are not connected yet.</p></>}
+    {tab==='Notifications'&&<><h3>Notification preferences</h3><p className="muted">Changes save as soon as you make them.</p><label className="phase6-setting"><span><b>Show study task reminders</b><small>Lists tasks that are due or overdue at the top of your Notifications page.</small></span><input type="checkbox" checked={settings.reminders!==false} onChange={e=>{setSettings(s=>({...s,reminders:e.target.checked}));toast(e.target.checked?'Task reminders on':'Task reminders off');}}/></label><p className="muted-sm" style={{marginTop:12}}>Notifications are available in the app.</p></>}
     {tab==='Appearance'&&<><h3>Appearance</h3><p className="muted">Choose a theme for the entire app. System follows your device automatically.</p><ThemePicker/></>}
     {tab==='Dashboard'&&<><h3>Dashboard cards</h3><p className="muted">Choose which sections appear on your home dashboard.</p>{[['showTasks','Upcoming tasks'],['showActions','Quick actions']].map(([key,label])=><label className="phase6-setting" key={key}><span>{label}</span><input type="checkbox" checked={layout[key]!==false} onChange={e=>setLayout(s=>({...s,[key]:e.target.checked}))}/></label>)}</>}
     {tab==='Account'&&<AccountSettings/>}
