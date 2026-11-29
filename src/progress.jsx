@@ -6,6 +6,7 @@ import { toast, fmtDate } from './materials.jsx';
 import { logEvent } from './data.js';
 import { REVIEWER_LABELS, fmtTime } from './progressCalc.js';
 import { track, useStudyProgress } from './progressStore.js';
+import { formatDateTime } from './dates.js';
 
 /**
  * Study Progress (Patch 15): one place that shows how far the student has got.
@@ -16,7 +17,7 @@ import { track, useStudyProgress } from './progressStore.js';
  * Numbers come from progressCalc.js; flashcard and quiz data is read from where those features save it.
  */
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const when = (d) => new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = formatDateTime;
 const KIND = { quiz: [Target, 'green'], flashcards: [Layers, 'purple'], reviewer: [Sparkles, 'blue'], focus: [Clock3, 'blue'] };
 const PILL = { done: 'status-pill active', progress: 'status-pill pending', new: 'status-pill' };
 const TABS = [['all', 'All'], ['done', 'Completed'], ['progress', 'In progress'], ['new', 'Not started']];

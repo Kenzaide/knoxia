@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowUpRight, Check, CheckCircle2, Clock3, Layers, Pencil, Play, Plus, RotateCcw, Shuffle, Trash2, X, AlertCircle } from 'lucide-react';
-import { Button, SectionTitle, ConfirmDialog } from './ui.jsx';
+import { Button, SectionTitle, ConfirmDialog, Select } from './ui.jsx';
 import { toast, SUBJECTS, useMaterials } from './materials.jsx';
 import { getFile } from './files.js';
 import { supabase } from './lib/supabase.js';
@@ -113,11 +113,11 @@ export function FlashcardLibrary() {
           <button type="button" className={mode === 'material' ? 'selected' : ''} onClick={() => { setMode('material'); setGenerated([]); }}>My materials</button>
           <button type="button" className={mode === 'text' ? 'selected' : ''} onClick={() => { setMode('text'); setGenerated([]); }}>Paste text</button>
         </div>
-        {mode === 'material' ? <label className="ufield"><span>Source material</span><select required value={materialId} onChange={e => { setMaterialId(e.target.value); setGenerated([]); }}><option value="">Select a material</option>{materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+        {mode === 'material' ? <label className="ufield"><span>Source material</span><Select required value={materialId} onChange={e => { setMaterialId(e.target.value); setGenerated([]); }}><option value="">Select a material</option>{materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></label>
           : <label className="ufield"><span>Study notes</span><textarea required rows={7} maxLength={28000} placeholder="Paste at least 100 characters of notes…" value={paste} onChange={e => { setPaste(e.target.value); setGenerated([]); }}/></label>}
         <label className="ufield"><span>Deck title (optional)</span><input maxLength={MAX_DECK_TITLE} value={aiTitle} onChange={e => setAiTitle(e.target.value)} placeholder="e.g. Software Engineering Finals"/></label>
-        <label className="ufield"><span>Subject</span><select value={aiSubject} onChange={e => setAiSubject(e.target.value)}>{SUBJECTS.map(s => <option key={s}>{s}</option>)}</select></label>
-        <label className="ufield"><span>Number of cards</span><select value={count} onChange={e => { setCount(Number(e.target.value)); setGenerated([]); }}>{[5,10,15,20,30,40].map(n => <option key={n} value={n}>{n} cards</option>)}</select></label>
+        <label className="ufield"><span>Subject</span><Select value={aiSubject} onChange={e => setAiSubject(e.target.value)}>{SUBJECTS.map(s => <option key={s}>{s}</option>)}</Select></label>
+        <label className="ufield"><span>Number of cards</span><Select value={count} onChange={e => { setCount(Number(e.target.value)); setGenerated([]); }}>{[5,10,15,20,30,40].map(n => <option key={n} value={n}>{n} cards</option>)}</Select></label>
         {aiError && <div className="notice error" role="alert"><AlertCircle size={16}/>{aiError}</div>}
         <div className="form-actions"><Button type="submit" disabled={aiBusy || lib.loading}>{aiBusy ? 'Working…' : 'Generate flashcards'}</Button></div>
       </form>
@@ -128,7 +128,7 @@ export function FlashcardLibrary() {
     </section>}
     {creating && <form className="panel fc-create" onSubmit={create} noValidate aria-label="Create a deck">
       <label className="ufield"><span>Deck name</span><input autoFocus value={title} maxLength={MAX_DECK_TITLE} placeholder="e.g. Operating Systems midterm" onChange={(e) => { setTitle(e.target.value); setErr(''); }} /></label>
-      <label className="ufield"><span>Subject</span><select value={subject} onChange={(e) => setSubject(e.target.value)}>{SUBJECTS.map((x) => <option key={x}>{x}</option>)}</select></label>
+      <label className="ufield"><span>Subject</span><Select value={subject} onChange={(e) => setSubject(e.target.value)}>{SUBJECTS.map((x) => <option key={x}>{x}</option>)}</Select></label>
       <div className="form-actions"><Button variant="outline" onClick={() => { setCreating(false); setTitle(''); setErr(''); }}>Cancel</Button><Button type="submit">Create deck</Button></div>
       {err && <div className="notice error" role="alert"><AlertCircle size={16} />{err}</div>}
     </form>}
@@ -192,7 +192,7 @@ export function DeckEditor() {
       <div className="fc-col">
         <form className="panel" onSubmit={saveDetails} noValidate><h3>Deck details</h3>
           <label className="ufield"><span>Name</span><input value={title} maxLength={MAX_DECK_TITLE} onChange={(e) => { setTitle(e.target.value); setDetailErr(''); }} /></label>
-          <label className="ufield"><span>Subject</span><select value={subject} onChange={(e) => setSubject(e.target.value)}><option value="">No subject</option>{subjectOptions(deck.subject).map((x) => <option key={x}>{x}</option>)}</select></label>
+          <label className="ufield"><span>Subject</span><Select value={subject} onChange={(e) => setSubject(e.target.value)}><option value="">No subject</option>{subjectOptions(deck.subject).map((x) => <option key={x}>{x}</option>)}</Select></label>
           {detailErr && <div className="notice error" role="alert"><AlertCircle size={16} />{detailErr}</div>}
           <div className="form-actions">{dirty && <span className="muted fc-dirty" role="status">Unsaved changes</span>}<Button type="submit" icon={Check}>Save details</Button></div></form>
         <div className="panel"><h3>Add a card</h3><p className="muted">Press Ctrl + Enter to add and keep going.</p>

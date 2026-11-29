@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, BookOpen, Check, FolderOpen, RotateCcw, Save, Sparkles, Type, X } from 'lucide-react';
-import { Button, SectionTitle } from './ui.jsx';
+import { Button, SectionTitle, Select } from './ui.jsx';
 import { useMaterials, toast } from './materials.jsx';
 import { getFile } from './files.js';
 import { saveReviewer, logEvent } from './data.js';
@@ -147,9 +147,9 @@ export default function CreateReviewer() {
           <button type="button" className={mode === 'text' ? 'selected' : ''} aria-pressed={mode === 'text'} onClick={() => setMode('text')}><Type size={15} /> Paste text</button>
         </div>
         {mode === 'material' ? <>
-          <select className="field" aria-label="Source material" value={material ? material.id : ''} disabled={!items.length} onChange={(e) => setMaterialId(e.target.value)}>
+          <Select aria-label="Source material" value={material ? material.id : ''} disabled={!items.length} onChange={(e) => setMaterialId(e.target.value)}>
             {items.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.type})</option>)}
-          </select>
+          </Select>
           <p className="rv-hint" role="status">{materialNote}</p>
         </> : <>
           <textarea className="field textarea rv-paste" aria-label="Text to build a reviewer from" maxLength={MAX_CHARS} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Paste or type your lecture notes here\u2026'} />

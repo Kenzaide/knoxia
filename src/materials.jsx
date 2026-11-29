@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { useUserData } from './storage.js';
 import { deleteFile } from './files.js';
+import { formatDate } from './dates.js';
 
 const KEY = 'knoxia-materials';
 export const SUBJECTS = ['Artificial Intelligence', 'Computer Science', 'Computer Systems', 'Cybersecurity', 'Networks', 'Other'];
@@ -21,7 +22,7 @@ export const colorOf = (t) => ({ PDF: 'blue', DOCX: 'green', PPTX: 'orange' }[t]
 export const fmtSize = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
 /** File size in bytes. Older items only have the text size ("2.4 MB"). */
 export const sizeBytes = (m) => { if (typeof m.bytes === 'number') return m.bytes; const x = /([\d.]+)\s*(KB|MB)/i.exec(m.size || ''); return x ? Math.round(parseFloat(x[1]) * (x[2].toUpperCase() === 'MB' ? 1048576 : 1024)) : 0; };
-export const fmtDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+export const fmtDate = formatDate; // kept as an alias; the real formatter lives in dates.js
 
 /* ---------- upload rules ---------- */
 export const MAX_MB = 25, MAX_BYTES = MAX_MB * 1048576, MAX_BATCH = 10;

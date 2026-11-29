@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, CheckCircle2, Clock3, History, ListChecks, MinusCircle, RotateCcw, Target, Trash2, TrendingDown, TrendingUp, XCircle } from 'lucide-react';
-import { ConfirmDialog, SectionTitle } from './ui.jsx';
+import { ConfirmDialog, SectionTitle, Select } from './ui.jsx';
 import { toast } from './materials.jsx';
 import { useProfile } from './accounts.js';
 import { KEYS, logEvent, pushLS } from './data.js';
 import { useQuizLibrary } from './quizzes.js';
 import { QuizRunner } from './quizRunner.jsx';
 import { MISSED_SUFFIX, LETTERS, attemptTitle, fmtDuration, gradeAttempt, pctOf, sameQuiz, timeOf, useAttemptHistory } from './attempts.js';
+import { formatDateTime } from './dates.js';
 
 /**
  * Assessment results (Patch 14).
@@ -17,8 +18,8 @@ import { MISSED_SUFFIX, LETTERS, attemptTitle, fmtDuration, gradeAttempt, pctOf,
  * Each attempt keeps a copy of the questions it was graded on (see attempts.js), so old results stay correct.
  */
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const when = (d) => new Date(d).toLocaleString('en-US', { month: 'short', day: '2-digit', hour: 'numeric', minute: '2-digit' });
-const whenFull = (d) => new Date(d).toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = formatDateTime;
+const whenFull = formatDateTime;
 const Empty = ({ icon: I, title, text, children }) => <div className="empty-state"><I size={32} /><b>{title}</b><p>{text}</p>{children}</div>;
 const Btn = ({ children, v = 'primary', icon: I, ...p }) => <button type="button" className={`btn ${v}`} {...p}>{I && <I size={16} />}<span>{children}</span></button>;
 const Stat = ({ label, value, note, icon: I, tone = '' }) => <div className="stat-card"><div className={`stat-icon ${tone}`}><I size={18} /></div><div className="stat-copy"><span>{label}</span><strong>{value}</strong><small>{note}</small></div></div>;
@@ -134,8 +135,8 @@ export function QuizHistory() {
 
   return <>{header}
     <div className="qh-toolbar"><label className="qh-pick"><span className="muted">Quiz</span>
-      <select className="field" value={key} onChange={change(setPick)}><option value="all">All quizzes ({rows.length})</option>{titles.map((t) => <option key={t} value={t}>{t} ({rows.filter((r) => r.title === t).length})</option>)}</select></label>
-      <label className="qh-pick"><span className="muted">Sort</span><select className="field" value={sort} onChange={change(setSort)}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label></div>
+      <Select value={key} onChange={change(setPick)}><option value="all">All quizzes ({rows.length})</option>{titles.map((t) => <option key={t} value={t}>{t} ({rows.filter((r) => r.title === t).length})</option>)}</Select></label>
+      <label className="qh-pick"><span className="muted">Sort</span><Select value={sort} onChange={change(setSort)}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label></div>
     <div className="stats-grid"><Stat label="Attempts" value={String(filtered.length)} note={key === 'all' ? 'All quizzes' : 'This quiz'} icon={ListChecks} />
       <Stat label="Average score" value={`${avg}%`} note="Across these attempts" icon={Target} tone="green" />
       <Stat label="Best score" value={`${best}%`} note="Your highest" icon={TrendingUp} tone="orange" />

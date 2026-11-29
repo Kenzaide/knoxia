@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, Flame, Gift, Medal, Target, Trophy, Users, Zap } from 'lucide-react';
-import { SectionTitle } from './ui.jsx';
+import { SectionTitle, Select } from './ui.jsx';
 import { toast } from './materials.jsx';
 import { useProfile } from './accounts.js';
 import { useAuth } from './session.js';
@@ -69,16 +69,16 @@ export function LeaderboardsV2() {
     <SectionTitle title="Leaderboards" subtitle="Real KNOXIA accounts and quiz results from Supabase." />
     <div className="gm-controls">
       <label className="field-label" htmlFor="gm-metric">Rank by</label>
-      <select id="gm-metric" className="field gm-select" value={metric} onChange={e => setMetric(e.target.value)}>
+      <Select id="gm-metric" className="gm-select" value={metric} onChange={e => setMetric(e.target.value)}>
         <option value="xp">Quiz XP</option>
         <option value="quizzes">Quizzes completed</option>
         <option value="avg">Quiz average (%)</option>
-      </select>
+      </Select>
       <label className="field-label" htmlFor="gm-scope">Show</label>
-      <select id="gm-scope" className="field gm-select" value={scope} onChange={e => setScope(e.target.value)}>
+      <Select id="gm-scope" className="gm-select" value={scope} onChange={e => setScope(e.target.value)}>
         <option value="all">All students</option>
         <option value="friends">Friends &amp; me</option>
-      </select>
+      </Select>
       <button type="button" className="btn outline" onClick={() => setRefresh(n => n + 1)}>Refresh</button>
     </div>
     {error && <div className="notice error" role="alert">{error}</div>}

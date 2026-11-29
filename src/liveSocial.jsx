@@ -4,8 +4,9 @@ import {supabase} from './lib/supabase.js';
 import {useAuth} from './session.js';
 import {useFriends} from './friendsStore.js';
 import {QuizRunner} from './quizRunner.jsx';
-import {ConfirmDialog, PageSkeleton} from './ui.jsx';
+import {ConfirmDialog, PageSkeleton, Select } from './ui.jsx';
 import {XCircle, Ban, Search, Plus, Users, UsersRound, LockKeyhole, Send, MessageSquare} from 'lucide-react';
+import { formatDate, formatDateTime } from './dates.js';
 const Btn=({children,...props})=><button type="button" className="btn primary" {...props}>{children}</button>;
 function useRows(table,query){
  const {user}=useAuth();const [rows,setRows]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(true);
@@ -13,7 +14,7 @@ function useRows(table,query){
  useEffect(()=>{refresh();const t=setInterval(refresh,5000);return()=>clearInterval(t)},[refresh]);
  return {rows,error,busy,refresh};
 }
-const time=s=>new Date(s).toLocaleString();
+const time=s=>formatDateTime(s);
 function FocusTimer(){
  const [seconds,setSeconds]=useState(25*60),[running,setRunning]=useState(false);
  useEffect(()=>{if(!running)return;const id=setInterval(()=>setSeconds(n=>{if(n<=1){setRunning(false);return 0;}return n-1;}),1000);return()=>clearInterval(id)},[running]);
@@ -93,7 +94,7 @@ export function LiveRoomDetail(){
   <div className="sr-detail">
    <section className="panel sr-chat" aria-label="Room chat">
     <div className="sr-chat-head"><b><MessageSquare size={16}/>Room chat</b><small><i className="live-dot" aria-hidden="true"/>Updates automatically</small></div>
-    <div ref={messageList} className="patch52-room-messages sr-messages" onScroll={e=>{const el=e.currentTarget;follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<80}} role="log" aria-label="Room messages">{messages.length===0?<p className="muted sr-empty">No messages yet. Say hello!</p>:messages.map((m,i)=>{const own=m.author_id===user.id;const name=own?'You':names[m.author_id]||'Student';const date=new Date(m.created_at).toLocaleDateString();const newDay=i===0||new Date(messages[i-1].created_at).toLocaleDateString()!==date;const grouped=!newDay&&messages[i-1].author_id===m.author_id;return <React.Fragment key={m.id}>{newDay&&<div className="patch52-chat-date">{date}</div>}<div className={'patch52-message '+(own?'own':'other')}>{!grouped?<span className="avatar sm">{initials(name)}</span>:<span className="avatar-gap" aria-hidden="true"/>}<div className="patch52-message-content">{!grouped&&<small>{name}</small>}<p>{m.body}</p><small>{time(m.created_at)}</small></div></div></React.Fragment>})}<div ref={bottom}/></div>
+    <div ref={messageList} className="patch52-room-messages sr-messages" onScroll={e=>{const el=e.currentTarget;follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<80}} role="log" aria-label="Room messages">{messages.length===0?<p className="muted sr-empty">No messages yet. Say hello!</p>:messages.map((m,i)=>{const own=m.author_id===user.id;const name=own?'You':names[m.author_id]||'Student';const date=formatDate(m.created_at);const newDay=i===0||formatDate(messages[i-1].created_at)!==date;const grouped=!newDay&&messages[i-1].author_id===m.author_id;return <React.Fragment key={m.id}>{newDay&&<div className="patch52-chat-date">{date}</div>}<div className={'patch52-message '+(own?'own':'other')}>{!grouped?<span className="avatar sm">{initials(name)}</span>:<span className="avatar-gap" aria-hidden="true"/>}<div className="patch52-message-content">{!grouped&&<small>{name}</small>}<p>{m.body}</p><small>{time(m.created_at)}</small></div></div></React.Fragment>})}<div ref={bottom}/></div>
     <form onSubmit={send} className="sr-compose"><input className="field" placeholder="Message your study group…" aria-label="Message" maxLength={1000} value={text} onChange={e=>setText(e.target.value)}/><button className="btn primary" type="submit" disabled={sending||!text.trim()}><Send size={16}/>{sending?'Sending…':'Send'}</button></form>
    </section>
    <aside className="sr-side">
@@ -123,10 +124,10 @@ export function LiveChallenges(){
  return <><div className="section-title"><div><h2>Friend Challenges</h2><p>Challenge a friend using AI questions generated from your uploaded study material.</p></div></div>
  <form className="panel form-panel" onSubmit={create}><h3>Challenge a friend</h3>
  <input className="field" value={title} maxLength={100} minLength={3} onChange={e=>setTitle(e.target.value)} required/>
- <label className="field-label" htmlFor="challenge-material">Study material</label><select id="challenge-material" className="field" value={materialId} onChange={e=>setMaterialId(e.target.value)} required><option value="">Choose an uploaded material</option>{materials.map(m=><option key={m.id} value={m.id}>{m.title||m.name||'Untitled material'}</option>)}</select>
+ <label className="field-label" htmlFor="challenge-material">Study material</label><Select id="challenge-material" value={materialId} onChange={e=>setMaterialId(e.target.value)} required><option value="">Choose an uploaded material</option>{materials.map(m=><option key={m.id} value={m.id}>{m.title||m.name||'Untitled material'}</option>)}</Select>
  {materials.length===0&&<p>No uploaded materials found. <Link to="/materials/upload">Upload a material</Link> first.</p>}
- <div className="form-row"><label>Difficulty <select className="field" value={difficulty} onChange={e=>setDifficulty(e.target.value)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label><label>Questions <select className="field" value={count} onChange={e=>setCount(Number(e.target.value))}>{[5,10,15,20].map(n=><option key={n} value={n}>{n}</option>)}</select></label><label>Time limit <select className="field" value={limit} onChange={e=>setLimit(Number(e.target.value))}>{[0,5,10,15,20,30,45,60].map(n=><option key={n} value={n}>{n?n+' minutes':'No limit'}</option>)}</select></label></div>
- <label className="field-label" htmlFor="challenge-friend">Opponent</label><select id="challenge-friend" className="field" value={opponent} onChange={e=>setOpponent(e.target.value)} required><option value="">Choose a friend</option>{people.map(p=><option value={p.id} key={p.id}>{p.displayName||p.username}</option>)}</select>
+ <div className="form-row"><label>Difficulty <Select value={difficulty} onChange={e=>setDifficulty(e.target.value)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></Select></label><label>Questions <Select value={count} onChange={e=>setCount(Number(e.target.value))}>{[5,10,15,20].map(n=><option key={n} value={n}>{n}</option>)}</Select></label><label>Time limit <Select value={limit} onChange={e=>setLimit(Number(e.target.value))}>{[0,5,10,15,20,30,45,60].map(n=><option key={n} value={n}>{n?n+' minutes':'No limit'}</option>)}</Select></label></div>
+ <label className="field-label" htmlFor="challenge-friend">Opponent</label><Select id="challenge-friend" value={opponent} onChange={e=>setOpponent(e.target.value)} required><option value="">Choose a friend</option>{people.map(p=><option value={p.id} key={p.id}>{p.displayName||p.username}</option>)}</Select>
  {people.length===0&&<p>No connected friends yet. <Link to="/friends">Find friends</Link> first.</p>}
  <button type="submit" className="btn primary" disabled={!opponent||!materialId||generating}>{generating?'Generating questions…':'Generate & send challenge' }</button></form>
  {(error||loadError)&&<p className="notice error" role="alert">{error||loadError}</p>}

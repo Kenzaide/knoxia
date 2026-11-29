@@ -16,12 +16,10 @@ import {
   useRoomsData, createStudyRoom, joinStudyRoom, leaveStudyRoom, deleteStudyRoom, inviteFriend,
   acceptRoomInvite, declineRoomInvite, removePerson, postMessage, removeMessage,
 } from './roomsStore.js';
+import { formatStamp } from './dates.js';
 
 const run = (out, okMsg) => { if (out.error) toast(out.error); else if (okMsg) toast(okMsg); return !out.error; };
-const stamp = (at) => {
-  const d = new Date(at); const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
-};
+const stamp = formatStamp;
 const nameOf = (data, id) => (data.people.get(id) || {}).displayName || 'Former member';
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 

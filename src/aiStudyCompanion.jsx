@@ -4,16 +4,13 @@ import { useMaterials } from './materials.jsx';
 import { getFile } from './files.js';
 import { supabase } from './lib/supabase.js';
 import { KnowlAvatar } from './knowl.jsx';
+import { formatDate } from './dates.js';
+import { Select } from './ui.jsx';
 
 const panel = { background: 'var(--surface, #fff)', border: '1px solid #dce5f4', borderRadius: 18, padding: 18 };
 const btn = { border: '1px solid #dce5f4', borderRadius: 10, padding: '10px 14px', background: 'var(--surface, #fff)', color: 'inherit', cursor: 'pointer', font: 'inherit' };
 const blue = { ...btn, background: '#2563eb', color: 'white', borderColor: '#2563eb' };
-const historyDate = (value) => {
- if (!value) return '';
- const date = new Date(value);
- if (Number.isNaN(date.getTime())) return '';
- return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-};
+const historyDate = formatDate;
 const getData = async (query) => { const { data, error } = await query; if (error) throw error; return data; };
 
 export default function AIStudyCompanion() {
@@ -134,10 +131,10 @@ export default function AIStudyCompanion() {
    <div className="panel chat-context">
     <h3>Study context</h3><p>Choose the materials Knowl should use.</p>
     <label className="ufield"><span>Selected material</span>
-     <select value={materialId} disabled={busy || !!id} onChange={e=>setMaterialId(e.target.value)}>
+     <Select value={materialId} disabled={busy || !!id} onChange={e=>setMaterialId(e.target.value)}>
       <option value="">No material — general study help</option>
       {materials.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
-     </select>
+     </Select>
     </label>
     {materialId && <div className="context-file"><BookOpen size={18}/><span>{materials.find(m=>m.id===materialId)?.name || 'Selected material'}</span></div>}
     <p className="muted" style={{fontSize:12}}>Start a new conversation to change the selected material.</p>

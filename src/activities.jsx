@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Timer, ClipboardCheck, ListChecks, Trash2, Trophy, Plus, Users } from 'lucide-react';
 import { UserAvatar } from './profile.jsx';
-import { Button, PageSkeleton } from './ui.jsx';
+import { Button, PageSkeleton, Select } from './ui.jsx';
 import { QuizRunner } from './quizRunner.jsx';
 import { toast } from './materials.jsx';
 import { fmtClock, fmtDuration } from './attempts.js';
@@ -91,10 +91,10 @@ function Creator({ mode, room, data, onDone }) {
     if (run(out, mode === 'session' ? 'Session started' : mode === 'quiz' ? 'Quiz shared with the room' : 'Goal list created')) onDone();
   };
   return <form className="panel room-form" onSubmit={submit}>
-    {mode === 'quiz' && <select aria-label="Quiz to share" value={src} onChange={(e) => setSrc(e.target.value)}>
-      <option value="sample">Sample quiz (5 questions)</option>{lib.items.filter((q) => q.questions.length).map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}</select>}
+    {mode === 'quiz' && <Select aria-label="Quiz to share" value={src} onChange={(e) => setSrc(e.target.value)}>
+      <option value="sample">Sample quiz (5 questions)</option>{lib.items.filter((q) => q.questions.length).map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}</Select>}
     <input aria-label="Title (optional)" placeholder={mode === 'session' ? 'What will you study? (optional)' : 'Title (optional)'} maxLength={MAX_TITLE} value={title} onChange={(e) => setTitle(e.target.value)} />
-    {mode === 'session' && <select aria-label="Session length" value={mins} onChange={(e) => setMins(Number(e.target.value))}>{SESSION_MINUTES.map((m) => <option key={m} value={m}>{m} minutes</option>)}</select>}
+    {mode === 'session' && <Select aria-label="Session length" value={mins} onChange={(e) => setMins(Number(e.target.value))}>{SESSION_MINUTES.map((m) => <option key={m} value={m}>{m} minutes</option>)}</Select>}
     <Button type="submit">{mode === 'session' ? 'Start session' : mode === 'quiz' ? 'Share quiz' : 'Create list'}</Button>
     <Button variant="outline" onClick={onDone}>Cancel</Button>
   </form>;

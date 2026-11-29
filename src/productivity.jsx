@@ -10,12 +10,13 @@ import { useStudyProgress } from './progressStore.js';
 import { useMyGamification } from './gamificationStore.js';
 import { fmtTime, dayKey } from './progressCalc.js';
 import { toast } from './materials.jsx';
-import { ConfirmDialog } from './ui.jsx';
+import { ConfirmDialog, Select } from './ui.jsx';
 import { useUserData } from './storage.js';
+import { formatDate } from './dates.js';
 
 const today = () => dayKey(new Date());
 const validDay = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(new Date(`${v}T12:00:00`).getTime());
-const dateLabel = v => validDay(v) ? new Date(`${v}T12:00:00`).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'No date';
+const dateLabel = v => validDay(v) ? formatDate(v) : 'No date';
 const cleanTasks = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x.id === 'string').map(x => ({ ...x, title: String(x.title || '').slice(0,120), date: validDay(x.date) ? x.date : today(), done: !!x.done, kind: x.kind === 'deadline' ? 'deadline' : 'study', notes: String(x.notes || '').slice(0,500) }));
 const button = (label, fn, Icon = Plus, variant = 'primary') => <button type="button" className={`btn ${variant}`} onClick={fn}><Icon size={16}/>{label}</button>;
 const Section = ({title,subtitle,action}) => <div className="section-title"><div><h2>{title}</h2><p>{subtitle}</p></div>{action}</div>;
@@ -48,7 +49,7 @@ export function Planner() {
     </section>
     <section className="panel planner-form" ref={formRef} aria-label={editing?'Edit task':'Add a study task'}><h3>{editing?'Edit task':'Add a study task'}</h3><form onSubmit={save} className="phase6-form">
       <label className="field-label">Task title<input className="field" value={form.title} maxLength={120} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="e.g. Review machine learning" required/></label>
-      <div className="phase6-fields"><label className="field-label">Date<input className="field" type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))} required/></label><label className="field-label">Type<select className="field" value={form.kind} onChange={e=>setForm(f=>({...f,kind:e.target.value}))}><option value="study">Study session</option><option value="deadline">Deadline</option></select></label></div>
+      <div className="phase6-fields"><label className="field-label">Date<input className="field" type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))} required/></label><label className="field-label">Type<Select value={form.kind} onChange={e=>setForm(f=>({...f,kind:e.target.value}))}><option value="study">Study session</option><option value="deadline">Deadline</option></Select></label></div>
       <label className="field-label">Notes (optional)<textarea className="field textarea" style={{minHeight:70}} maxLength={500} value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} placeholder="What needs to get done?"/></label>
       <div className="phase6-actions"><button className="btn primary" type="submit"><Check size={16}/>{editing?'Save changes':'Add task'}</button>{editing&&button('Cancel',reset,X,'outline')}</div>
     </form></section>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LoginSupabase, RegisterSupabase, ForgotSupabase, ResetSupabase } from './authSupabase.jsx';
 import { ThemeToggle } from './theme.jsx';
+import { Select } from './ui.jsx';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { tab } from './storage.js';
 import { Eye, EyeOff, BrainCircuit, GraduationCap, MailCheck, KeyRound, PartyPopper, AlertCircle, Camera, Check, Circle, Info } from 'lucide-react';
@@ -88,7 +89,7 @@ export function Register() {
       <fieldset><legend>Academic information</legend>
         <div className="form-grid"><Field label="University / School"><input className="field wide-field" required autoComplete="organization" placeholder="Enter your university or school name" value={f.school} onChange={set('school')} /></Field>
           <Field label="Student ID number"><input className="field" required placeholder="Enter your student ID number" value={f.sid} onChange={set('sid')} /></Field><Field label="College / Department"><input className="field" required placeholder="Enter your college or department" value={f.college} onChange={set('college')} /></Field>
-          <Field label="Course / Program"><input className="field" required placeholder="Enter your course or program" value={f.course} onChange={set('course')} /></Field><Field label="Year level"><select className="field" required value={f.year} onChange={set('year')}><option value="" disabled>Select your year level</option>{YEARS.map(c => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Course / Program"><input className="field" required placeholder="Enter your course or program" value={f.course} onChange={set('course')} /></Field><Field label="Year level"><Select required value={f.year} onChange={set('year')}><option value="" disabled>Select your year level</option>{YEARS.map(c => <option key={c}>{c}</option>)}</Select></Field>
           <Field label="Section" optional><input className="field" placeholder="Enter your section (optional)" value={f.section} onChange={set('section')} /></Field></div></fieldset>
       <div className="agree"><label className="check-inline"><input type="checkbox" checked={f.terms} onChange={set('terms')} /> I agree to the <Link to="/terms" state={{ from: '/register' }}>Terms and Conditions</Link></label><label className="check-inline"><input type="checkbox" checked={f.privacy} onChange={set('privacy')} /> I agree to the <Link to="/privacy" state={{ from: '/register' }}>Privacy Policy</Link></label></div>
       <Err msg={err} /><Submit busy={busy}>Create account</Submit></form>

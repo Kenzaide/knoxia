@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowUpRight, BookOpen, BrainCircuit, Check, CheckCircle2, History as HistoryIcon, Pencil, Play, Plus, Sparkles, Trash2, X } from 'lucide-react';
-import { Button, SectionTitle, ConfirmDialog } from './ui.jsx';
+import { Button, SectionTitle, ConfirmDialog, Select } from './ui.jsx';
 import { toast } from './materials.jsx';
 import { useProfile } from './accounts.js';
 import { BANK, useReviewers, logEvent } from './data.js';
@@ -12,6 +12,7 @@ import {
   COUNTS, MAX_OPTIONS, MAX_Q, MAX_QUESTIONS, MAX_QUIZZES, MAX_TITLE, MAX_EXPLANATION, MIN_OPTIONS, SAMPLE_MAX, TF, TYPE_LABELS,
   cleanQuizTitle, generateFromReviewer, makeQuiz, sampleQuestions, sourceLabel, toTuple, useQuizLibrary,
 } from './quizzes.js';
+import { formatDateTime } from './dates.js';
 
 /**
  * Quiz generation, demo (Patch 12). Three ways to get a quiz:
@@ -26,7 +27,7 @@ import {
  * Results, history and missed-question retakes are in quizResults.jsx (Patch 14).
  */
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const when = (d) => new Date(d).toLocaleString('en-US', { month: 'short', day: '2-digit', hour: 'numeric', minute: '2-digit' });
+const when = formatDateTime;
 const Empty = ({ icon: I, title, text, children }) => <div className="empty-state"><I size={32} /><b>{title}</b><p>{text}</p>{children}</div>;
 const Btn = ({ children, v = 'primary', icon: I, ...p }) => <button type="button" className={`btn ${v}`} {...p}>{I && <I size={16} />}<span>{children}</span></button>;
 const Notice = ({ children }) => <div className="notice error" role="alert"><AlertCircle size={16} />{children}</div>;
@@ -66,7 +67,7 @@ export function QuizCreate() {
       <div className="segmented qz-mode" role="group" aria-label="How to make the quiz">{[['reviewer', 'From a reviewer'], ['manual', 'Write my own'], ['sample', 'Sample quiz']].map(([k, l]) => <button type="button" key={k} className={mode === k ? 'selected' : ''} aria-pressed={mode === k} onClick={() => switchMode(k)}>{l}</button>)}</div>
       {mode === 'reviewer' && (sorted.length === 0 ? <Empty icon={Sparkles} title="No reviewers yet" text="Build a reviewer first and the quiz can use its definitions and key points."><Btn icon={Sparkles} onClick={() => nav('/reviewers/create')}>Create a reviewer</Btn></Empty> : <>
         <label className="field-label" htmlFor="qz-rev">Source reviewer</label>
-        <select id="qz-rev" className="field" value={reviewer ? reviewer.id : ''} onChange={(e) => setRid(e.target.value)}>{sorted.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select></>)}
+        <Select id="qz-rev" value={reviewer ? reviewer.id : ''} onChange={(e) => setRid(e.target.value)}>{sorted.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</Select></>)}
       {(mode !== 'reviewer' || sorted.length > 0) && <>
         <label className="field-label" htmlFor="qz-title">Quiz title{mode === 'manual' ? '' : ' (optional)'}</label>
         <input id="qz-title" className="field" value={title} maxLength={MAX_TITLE} placeholder={defaultTitle || 'e.g. Chapter 3 check'} onChange={(e) => { setTitle(e.target.value); setErr(''); }} />

@@ -12,6 +12,7 @@ import { fmtTime, topicMastery } from './progressCalc.js';
 import { useMyGamification } from './gamificationStore.js'; // XP and levels (Patches 23 and 24)
 import { MAX_TITLE, MAX_FOLDER, cleanTitle, folderOf, folderCounts, resolveFolder, updatedAt, useReviewerLibrary } from './reviewerLib.js';
 import { BANK, CHALLENGES, BOARD, useNotes, useReviewers, useChallenges, usePlan, useSettings, useReports, useLogs, pushLS, logEvent } from './data.js';
+import { formatDateTime } from './dates.js';
 
 const Btn = ({ children, v = 'primary', icon: I, ...p }) => <button type="button" className={`btn ${v}`} {...p}>{I && <I size={16} />}<span>{children}</span></button>;
 const Head = ({ title, sub, action, backTo, backLabel = 'Back' }) => <div className="section-title"><div>{backTo && <Link className="kn-page-back" to={backTo}><ArrowLeft size={17}/><span>{backLabel}</span></Link>}<h2>{title}</h2>{sub && <p>{sub}</p>}</div>{action}</div>;
@@ -19,7 +20,7 @@ const Stat = ({ label, value, note, icon: I, tone = '' }) => <div className="sta
 const Row = ({ tone = 'blue', icon: I, title, sub, children, ...p }) => <div className="generic-row" {...p}><div className={`activity-dot ${tone}`}><I size={16} /></div><div><b>{title}</b><small>{sub}</small></div>{children}</div>;
 const Empty = ({ icon: I, title, text, action }) => <div className="empty-state"><I size={32} /><b>{title}</b><p>{text}</p>{action}</div>;
 const dl = (name, rows) => { const b = new Blob([rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
-const when = d => new Date(d).toLocaleString('en-US', { month: 'short', day: '2-digit', hour: 'numeric', minute: '2-digit' });
+const when = formatDateTime;
 const ICONS = { Flame, Trophy, Target, Zap, Layers, Users, BookOpen, Medal };
 
 /* ---------- Reviewers ---------- */

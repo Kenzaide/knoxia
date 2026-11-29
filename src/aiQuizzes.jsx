@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Sparkles, RotateCcw, CheckCircle2, XCircle, ArrowLeft, Plus, Trash2, Play, BookOpen, Clock3 } from 'lucide-react';
-import { SectionTitle, ConfirmDialog } from './ui.jsx';
+import { SectionTitle, ConfirmDialog, Select } from './ui.jsx';
 import { useMaterials } from './materials.jsx';
 import { getFile } from './files.js';
 import { supabase } from './lib/supabase.js';
+import { formatDate, formatDateTime } from './dates.js';
 
 const normalize = (s) => String(s ?? '').normalize('NFKC').toLocaleLowerCase().replace(/[.,!?;:]+$/g, '').replace(/\s+/g, ' ').trim();
 const correct = (q, response) => q.type === 'identification'
@@ -26,8 +27,8 @@ const read = async (query) => {
 const scoreOf = (qs, answers) => qs.reduce((n, q, i) => n + Number(correct(q, answers[i])), 0);
 const kind = (q) => q.type === 'mcq' ? 'Multiple choice' : q.type === 'tf' ? 'True or false' : 'Identification';
 
-const fmtDay = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-const fmtDateTime = (d) => new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmtDay = formatDate;
+const fmtDateTime = formatDateTime;
 
 export default function AIQuizzes() {
   const nav = useNavigate();
@@ -207,9 +208,9 @@ export default function AIQuizzes() {
           <button type="button" className={mode === 'paste' ? 'selected' : ''} aria-pressed={mode === 'paste'} onClick={() => { setMode('paste'); setGenerated([]); }}>Paste notes</button>
         </div>
         {mode === 'material' ? <label className="ufield"><span>Source material</span>
-          <select value={materialId} onChange={(e) => { setMaterialId(e.target.value); setGenerated([]); }}>
+          <Select value={materialId} onChange={(e) => { setMaterialId(e.target.value); setGenerated([]); }}>
             <option value="">Select a material</option>{materials.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
+          </Select>
           {materials.length === 0 && <small className="muted">No materials yet. <Link className="link-btn" to="/materials/upload">Upload one</Link> or paste notes instead.</small>}
         </label> : <label className="ufield"><span>Study notes</span>
           <textarea rows="7" value={paste} maxLength={28000} placeholder="Paste at least 100 characters of notes…" onChange={(e) => { setPaste(e.target.value); setGenerated([]); }} />
@@ -219,8 +220,8 @@ export default function AIQuizzes() {
           <input maxLength={120} value={title} placeholder="e.g. Software Engineering Finals" onChange={(e) => setTitle(e.target.value)} />
         </label>
         <div className="aiq-row">
-          <label className="ufield"><span>Questions</span><select value={count} onChange={(e) => { setCount(Number(e.target.value)); setGenerated([]); }}>{[5, 10, 15, 20].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-          <label className="ufield"><span>Difficulty</span><select value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setGenerated([]); }}>{['easy', 'medium', 'hard'].map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</select></label>
+          <label className="ufield"><span>Questions</span><Select value={count} onChange={(e) => { setCount(Number(e.target.value)); setGenerated([]); }}>{[5, 10, 15, 20].map((n) => <option key={n} value={n}>{n}</option>)}</Select></label>
+          <label className="ufield"><span>Difficulty</span><Select value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setGenerated([]); }}>{['easy', 'medium', 'hard'].map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}</Select></label>
         </div>
         <fieldset className="aiq-types"><legend>Question types</legend>
           <div className="check-list">{['mcq', 'tf', 'identification'].map((t) => <label key={t} className="check-inline">

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Bookmark, Check, Folder, FolderInput, FolderOpen, Pencil, Plus, Search, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
-import { Button, SectionTitle, ConfirmDialog, PromptDialog } from './ui.jsx';
+import { Button, SectionTitle, ConfirmDialog, PromptDialog, Select } from './ui.jsx';
 import { toast, fmtDate } from './materials.jsx';
 import { Mark } from './library.jsx';
 import { logEvent } from './data.js';
@@ -116,7 +116,7 @@ export default function ReviewerLibrary() {
     {items.length === 0 ? <div className="empty-state"><Sparkles size={32} /><b>No saved reviewers yet</b><p>Build one from a material or from pasted notes, and it will be kept here.</p><Button icon={Sparkles} onClick={() => nav('/reviewers/create', { viewTransition: true })}>Create AI reviewer</Button></div> : <>
     <div className="toolbar lib-toolbar" role="search">
       <div className="search-field"><Search size={16} /><input ref={searchRef} type="search" aria-label="Search your reviewers" placeholder="Search titles, folders, sources…  ( / )" value={f.q} onChange={(e) => set({ q: e.target.value })} onKeyDown={(e) => { if (e.key === 'Escape' && f.q) set({ q: '' }); }} />{f.q && <button type="button" className="plain-icon" aria-label="Clear search" onClick={() => set({ q: '' })}><X size={16} /></button>}</div>
-      <select className="filter-btn" aria-label="Sort reviewers" value={sort} onChange={(e) => set({ sort: e.target.value })}>{RSORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      <Select className="compact" aria-label="Sort reviewers" value={sort} onChange={(e) => set({ sort: e.target.value })}>{RSORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
       <button type="button" className={`filter-btn ${selecting ? 'on' : ''}`} aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? 'Done' : 'Select'}</button>
       <button type="button" className="filter-btn lib-filters-btn" aria-expanded={railOpen} onClick={() => setRailOpen(!railOpen)}><SlidersHorizontal size={16} /> Filters{active.length ? ` (${active.length})` : ''}</button></div>
 

@@ -12,6 +12,8 @@
  * People are identified by account id (`src/accounts.js`). Every action takes the current posts and
  * returns { posts, ok } or { posts, error }. When `error` is set, nothing should be saved.
  */
+import { formatRelative } from './dates.js';
+
 
 export const MAX_POST = 500;
 export const MAX_COMMENT = 300;
@@ -184,14 +186,7 @@ export function commentThreads(post) {
 
 /* ---------- Time and starter content ---------- */
 /** "just now", "5 minutes ago", "2 hours ago", "Yesterday", "3 days ago", then a date. */
-export function timeAgo(ts, now = Date.now()) {
-  const s = Math.max(0, Math.floor((now - ts) / 1000));
-  if (s < 60) return 'just now';
-  const m = Math.floor(s / 60); if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
-  const h = Math.floor(m / 60); if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`;
-  const d = Math.floor(h / 24); if (d === 1) return 'Yesterday'; if (d < 7) return `${d} days ago`;
-  return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
+export function timeAgo(ts, now = Date.now()) { return formatRelative(ts, now); }
 
 /** The three starter posts the feed begins with, written by the sample classmates (see friendsCalc.js). */
 export function seedPosts(now = Date.now()) {

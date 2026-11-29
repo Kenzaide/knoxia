@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Upload, FileText, Trash2, ArrowUpRight, FolderOpen, Star, LayoutGrid, List, X, SlidersHorizontal, FolderInput, ChevronUp, ChevronDown } from 'lucide-react';
 import { useMaterials, toast, colorOf, fmtDate, fmtSize, sizeBytes } from './materials.jsx';
 import { useUserData } from './storage.js';
-import { Button, SectionTitle, ConfirmDialog, PageSkeleton, usePending } from './ui.jsx';
+import { Button, SectionTitle, ConfirmDialog, PageSkeleton, usePending, Select } from './ui.jsx';
 
 /* ---------- filtering and sorting (pure, easy to test) ---------- */
 export const SORTS = [['newest', 'Newest first'], ['oldest', 'Oldest first'], ['name', 'Name A–Z'], ['name-desc', 'Name Z–A'], ['size-desc', 'Largest first'], ['size', 'Smallest first'], ['subject', 'Subject']];
@@ -105,8 +105,8 @@ export default function MaterialLibrary() {
     {items.length === 0 ? <div className="empty-state"><FolderOpen size={32} /><b>No materials yet</b><p>Upload your first file to get started.</p><Button icon={Upload} onClick={() => nav('/materials/upload')}>Upload material</Button></div> : <>
     <div className="toolbar lib-toolbar" role="search">
       <div className="search-field"><Search size={16} /><input ref={searchRef} type="search" aria-label="Search your materials" placeholder="Search titles, subjects, tags…  ( / )" value={f.q} onChange={(e) => set({ q: e.target.value })} onKeyDown={(e) => { if (e.key === 'Escape' && f.q) set({ q: '' }); }} />{f.q && <button type="button" className="plain-icon" aria-label="Clear search" onClick={() => set({ q: '' })}><X size={16} /></button>}</div>
-      <select className="filter-btn" aria-label="Sort materials" value={sort} onChange={(e) => set({ sort: e.target.value })}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-      <select className="filter-btn" aria-label="Group materials" value={group} onChange={(e) => set({ group: e.target.value })}><option value="">No grouping</option><option value="subject">Group by subject</option><option value="type">Group by file type</option></select>
+      <Select className="compact" aria-label="Sort materials" value={sort} onChange={(e) => set({ sort: e.target.value })}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
+      <Select className="compact" aria-label="Group materials" value={group} onChange={(e) => set({ group: e.target.value })}><option value="">No grouping</option><option value="subject">Group by subject</option><option value="type">Group by file type</option></Select>
       <div className="segmented" role="group" aria-label="View"><button type="button" className={view === 'grid' ? 'selected' : ''} aria-pressed={view === 'grid'} aria-label="Grid view" onClick={() => setView('grid')}><LayoutGrid size={16} /></button><button type="button" className={view === 'list' ? 'selected' : ''} aria-pressed={view === 'list'} aria-label="List view" onClick={() => setView('list')}><List size={16} /></button></div>
       <button type="button" className={`filter-btn ${selecting ? 'on' : ''}`} aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? 'Done' : 'Select'}</button>
       <button type="button" className="filter-btn lib-filters-btn" aria-expanded={railOpen} onClick={() => setRailOpen(!railOpen)}><SlidersHorizontal size={16} /> Filters{active.length ? ` (${active.length})` : ''}</button></div>
@@ -116,7 +116,7 @@ export default function MaterialLibrary() {
         <div className="facet"><h4>Library</h4>{facetBtn(!f.fav && !f.subject && !f.type && !f.tag && f.added === 'any', 'All materials', items.filter((m) => matches(m, { ...f, subject: '', type: '', tag: '', fav: false, added: 'any' })).length, () => set({ subject: '', type: '', tag: '', fav: false, added: 'any' }))}{facetBtn(f.fav, 'Favorites', favCount, () => set({ fav: !f.fav }))}</div>
         <div className="facet"><h4>Subjects</h4>{subjectFacet.map(([v, c]) => facetBtn(f.subject === v, v, c, () => set({ subject: f.subject === v ? '' : v })))}</div>
         <div className="facet"><h4>File type</h4>{typeFacet.map(([v, c]) => facetBtn(f.type === v, v, c, () => set({ type: f.type === v ? '' : v })))}</div>
-        <div className="facet"><h4>Date added</h4><select className="filter-btn" aria-label="Date added" value={f.added} onChange={(e) => set({ added: e.target.value })}>{ADDED.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+        <div className="facet"><h4>Date added</h4><Select className="compact" aria-label="Date added" value={f.added} onChange={(e) => set({ added: e.target.value })}>{ADDED.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></div>
         {tagFacet.length > 0 && <div className="facet"><h4>Tags</h4><div className="lib-tags wrap">{tagFacet.map(([v, c]) => <button type="button" key={v} className={f.tag === v ? 'on' : ''} aria-pressed={f.tag === v} onClick={() => set({ tag: f.tag === v ? '' : v })}>#{v} <small>{c}</small></button>)}</div></div>}
         {active.length > 0 && <button type="button" className="btn outline" onClick={clearAll}>Clear all filters</button>}</aside>
 

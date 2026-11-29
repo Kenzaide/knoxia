@@ -4,6 +4,7 @@ import { Camera, Trash2, AlertCircle, Info } from 'lucide-react';
 import { useProfile, saveAuthenticatedProfile, profileError, YEARS, BIO_MAX } from './accounts.js';
 import { fileToAvatar, AVATAR_ACCEPT } from './avatar.js';
 import { toast } from './materials.jsx';
+import { Select } from './ui.jsx';
 
 /** The signed-in person's picture, or their initials when they have not uploaded one. Pass `profile` to show someone else. */
 export function UserAvatar({ size = 'md', online = false, profile }) {
@@ -71,7 +72,7 @@ function ProfileForm({ p }) {
         <Field label="Student ID number"><input className="field" value={f.sid} onChange={set('sid')} /></Field>
         <Field label="College / Department"><input className="field" value={f.college} onChange={set('college')} /></Field>
         <Field label="Course / Program"><input className="field" value={f.course} onChange={set('course')} /></Field>
-        <Field label="Year level"><select className="field" value={f.year} onChange={set('year')}><option value="">Not set</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></Field>
+        <Field label="Year level"><Select value={f.year} onChange={set('year')}><option value="">Not set</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</Select></Field>
         <Field label="Section" optional><input className="field" value={f.section} onChange={set('section')} /></Field>
       </div>
     </fieldset>
