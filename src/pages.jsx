@@ -11,6 +11,7 @@ import { useMyGamification } from './gamificationStore.js'; // XP and levels (Pa
 import { MAX_TITLE, MAX_FOLDER, cleanTitle, folderOf, folderCounts, resolveFolder, updatedAt, useReviewerLibrary } from './reviewerLib.js';
 import { BANK, CHALLENGES, BOARD, useNotes, useReviewers, useChallenges, usePlan, useReports, useLogs, pushLS, logEvent } from './data.js';
 import { formatDateTime } from './dates.js';
+import ExportDialog from './exportDialog.jsx';
 
 const Btn = ({ children, v = 'primary', icon: I, ...p }) => <button type="button" className={`btn ${v}`} {...p}>{I && <I size={16} />}<span>{children}</span></button>;
 const Head = ({ title, sub, action, backTo, backLabel = 'Back' }) => <div className="section-title"><div>{backTo && <Link className="kn-page-back" to={backTo}><ArrowLeft size={17}/><span>{backLabel}</span></Link>}<h2>{title}</h2>{sub && <p>{sub}</p>}</div>{action}</div>;
@@ -23,10 +24,10 @@ const ICONS = { Flame, Trophy, Target, Zap, Layers, Users, BookOpen, Medal };
 
 /* ---------- Reviewers ---------- */
 // Latest saved reviewers, shown under the builder. Everything else (search, folders, bulk actions) lives on My Reviewers.
-export function SavedReviewers({ flush = false }) {
+export function SavedReviewers({ flush = false, limit = 5 }) {
   const [list] = useReviewers();
   if (!list.length) return null;
-  const recent = [...list].sort((a, b) => updatedAt(b) - updatedAt(a)).slice(0, 5);
+  const recent = [...list].sort((a, b) => updatedAt(b) - updatedAt(a)).slice(0, limit);
   return <div className="panel list-panel" style={flush ? undefined : { marginTop: 17 }}><div className="list-head"><h3>Saved reviewers</h3><Link className="link-btn" to="/reviewers" viewTransition>Manage all ({list.length}) <ArrowUpRight size={16} /></Link></div>
     {recent.map(r => <Row key={r.id} icon={r.favorite ? Bookmark : Sparkles} title={r.title} sub={`${r.style} · ${r.file}${folderOf(r) ? ` · ${folderOf(r)}` : ''}`}><Link className="link-btn" to={'/reviewers/' + r.id}>Open <ArrowUpRight size={16} /></Link></Row>)}</div>;
 }
@@ -102,7 +103,7 @@ export function ReviewerEditor() {
   const bookmark = () => { lib.setBookmark(r.id, !r.favorite); toast(r.favorite ? 'Bookmark removed' : 'Reviewer bookmarked'); };
   const move = v => { const name = resolveFolder(v, lib.items); lib.move(r.id, name); setDlg(null); toast(name ? `Moved to “${name}”` : 'Moved out of folders'); };
   const del = () => { lib.remove(r.id); track.forgetReviewers(r.id); logEvent(`Reviewer deleted: ${r.title.slice(0, 80)}`); toast('Reviewer deleted'); nav('/reviewers'); };
-  return <><Head backTo="/reviewers" backLabel="Back to My Reviewers" title="Reviewer Details / Editor" sub={`${r.style} · from ${r.file}${fo ? ` · in ${fo}` : ''}`} action={<div className="head-actions">
+  return <><Head title="Reviewer Details / Editor" sub={`${r.style} · from ${r.file}${fo ? ` · in ${fo}` : ''}`} action={<div className="head-actions">
       <Btn v={done ? 'soft' : 'outline'} icon={CheckCircle2} aria-pressed={done} onClick={toggleDone}>{done ? 'Completed' : 'Mark as completed'}</Btn>
       <Btn v="outline" icon={r.favorite ? BookmarkOn : Bookmark} aria-pressed={!!r.favorite} onClick={bookmark}>{r.favorite ? 'Bookmarked' : 'Bookmark'}</Btn>
       <Btn v="outline" icon={FolderInput} onClick={() => setDlg('move')}>{fo ? 'Move' : 'Add to folder'}</Btn>
@@ -141,17 +142,18 @@ export function Leaderboards() {
     {all.length > 3 && <div className="panel lb-list"><div className="lb-row lb-head"><span>Rank</span><span>Student</span><span>Streak</span><span>XP</span></div>{all.slice(3).map(r => <div className={`lb-row ${r.me ? 'me' : ''}`} key={r.rank}><b>{r.rank}</b><span className="lb-user"><span className="avatar sm">{r.av ? <img src={r.av} alt="" /> : r.init}</span>{r.name}{r.me ? ' (you)' : ''}</span><span><Flame size={14} /> {r.streak}d</span><b>{r.xp.toLocaleString()}</b></div>)}</div>}</>;
 }
 export function Analytics() {
-  const pr = useStudyProgress(); const q = pr.quizzes;
+  const pr = useStudyProgress(); const q = pr.quizzes; const [exporting, setExporting] = useState(false);
   const avg = q.avg;
   const real = topicMastery(pr.deckList).map(t => [t.name, t.pct]);
   const topics = real;
   const peak = Math.max(1, ...pr.week.map(d => d.count));
   const bars = pr.week.map(d => [d.label, d.count ? Math.max(8, Math.round(d.count / peak * 100)) : 0]);
-  return <><Head title="Analytics" sub="Use your learning data to make your next study session count." action={<Btn v="outline" icon={Download} onClick={() => dl('knoxia-report.csv', [['Topic', 'Mastery %'], ...topics, ['Quizzes taken', q.taken], ['Quiz average %', avg ?? 'No attempts'], ['Study time', fmtTime(pr.secs) || '0m'], ['Current streak (days)', pr.streak.current]])}>Export report</Btn>} />
+  return <><Head title="Analytics" sub="Use your learning data to make your next study session count." action={<Btn v="outline" icon={Download} onClick={() => setExporting(true)}>Export report</Btn>} />
     <div className="stats-grid"><Stat label="Study time" value={fmtTime(pr.secs) || '0m'} note={'Recorded study time'} icon={Clock3} /><Stat label="Quiz average" value={avg == null ? '–' : avg + '%'} note={q.taken ? 'From your attempts' : 'No quizzes taken yet'} icon={Target} tone="green" /><Stat label="Quizzes taken" value={String(q.taken)} note="This device" icon={BookOpen} tone="purple" /><Stat label="Streak" value={`${pr.streak.current} day${pr.streak.current === 1 ? '' : 's'}`} note={`Personal best: ${pr.streak.best}`} icon={Flame} tone="orange" /></div>
     <div className="dashboard-grid"><section className="panel"><h3>Study activity</h3><div className="bar-chart">{bars.map(([d, v], i) => <div className="bar-column" key={i}><div className="bar-bg"><span style={{ height: v + '%' }} /></div><small>{d}</small></div>)}</div>{pr.hasActivity ? <p className="muted-sm" style={{ marginTop: 10 }}>Last 7 days. <Link className="link-btn" to="/progress">See Progress</Link></p> : <p className="muted-sm" style={{ marginTop: 10 }}>No recorded activity yet. Start a focus session or complete a quiz.</p>}</section>
-      <section className="panel"><h3>Topic mastery</h3>{!topics.length && <Empty icon={Layers} title="No mastery data yet" text="Create and study flashcards to track mastery by subject." action={<Link className="link-btn" to="/flashcards">Open flashcards</Link>}/>}{topics.map(([n, v]) => <div key={n}><div className="deck-bottom"><span>{n}</span><b>{v}%</b></div><div className="progress-track"><span style={{ width: v + '%' }} /></div></div>)}{real.length > 0 && <p className="muted-sm" style={{ marginTop: 10 }}>Share of flashcards you marked as known, by subject.</p>}</section></div></>;
+      <section className="panel"><h3>Topic mastery</h3>{!topics.length && <Empty icon={Layers} title="No mastery data yet" text="Create and study flashcards to track mastery by subject." action={<Link className="link-btn" to="/flashcards">Open flashcards</Link>}/>}{topics.map(([n, v]) => <div key={n}><div className="deck-bottom"><span>{n}</span><b>{v}%</b></div><div className="progress-track"><span style={{ width: v + '%' }} /></div></div>)}{real.length > 0 && <p className="muted-sm" style={{ marginTop: 10 }}>Share of flashcards you marked as known, by subject.</p>}</section></div>{exporting && <ExportDialog model={{ generated: new Date(), stats: [['Study time', fmtTime(pr.secs) || '0m', 'Recorded study time'], ['Quiz average', avg == null ? '-' : avg + '%', q.taken ? 'From your attempts' : 'No quizzes taken yet'], ['Quizzes taken', q.taken, 'This device'], ['Streak', `${pr.streak.current} day${pr.streak.current === 1 ? '' : 's'}`, 'Current streak']], weekly: pr.week.map(d => [d.label, d.count]), topics }} onClose={() => setExporting(false)} onDone={f => { setExporting(false); toast(`${f.label} downloaded`); }} onError={() => { setExporting(false); toast('Could not create the export. Please try again.', 'error'); }} />}</>;
 }
+
 export function Planner() {
   const [items, setItems] = usePlan();
   const [title, setTitle] = useState(''); const [date, setDate] = useState('2026-11-16');

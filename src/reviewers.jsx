@@ -4,6 +4,7 @@ import { ArrowUpRight, Bookmark, Check, Folder, FolderInput, FolderOpen, Pencil,
 import { Button, SectionTitle, ConfirmDialog, PromptDialog, Select } from './ui.jsx';
 import { toast, fmtDate } from './materials.jsx';
 import { Mark } from './library.jsx';
+import { favoritesFirst, useFlip } from './flip.js';
 import { logEvent } from './data.js';
 import { useProgressLog, track } from './progressStore.js'; // study progress (Patch 15)
 import { REVIEWER_LABELS, reviewerStatus } from './progressCalc.js';
@@ -38,7 +39,7 @@ export default function ReviewerLibrary() {
   const clearAll = () => { const n = new URLSearchParams(); if (sort !== 'updated') n.set('sort', sort); setSp(n, { replace: true }); setLimit(PAGE); };
   const active = [f.q && ['q', `\u201c${f.q}\u201d`], f.folder && ['folder', f.folder], f.unfiled && ['unfiled', 'Unfiled'], f.style && ['style', f.style], f.fav && ['fav', 'Bookmarked']].filter(Boolean);
 
-  const list = useMemo(() => sortReviewers(items.filter((r) => matches(r, f)), sort), [items, sp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => favoritesFirst(sortReviewers(items.filter((r) => matches(r, f)), sort)), [items, sp]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = list.slice(0, limit);
 
   /* sidebar facets: each count ignores its own filter, so "Midterms (3)" is what you get if you pick it */
@@ -89,9 +90,15 @@ export default function ReviewerLibrary() {
   const pick = (r) => selecting ? <label className="sel-box"><input type="checkbox" checked={sel.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.title}`} /></label> : null;
   const mark = (r) => <button type="button" className={`plain-icon star ${r.favorite ? 'on' : ''}`} aria-pressed={!!r.favorite} aria-label={r.favorite ? `Remove bookmark from ${r.title}` : `Bookmark ${r.title}`} onClick={() => bookmark(r)}><Bookmark size={18} fill={r.favorite ? 'currentColor' : 'none'} /></button>;
 
+  /* the whole card opens the reviewer; buttons, links, inputs and the rename form inside it keep their own behaviour */
+  const openCard = (e, r) => {
+    if (e.defaultPrevented || e.target.closest('button,a,input,textarea,select,label,form,[role="button"]')) return;
+    if (window.getSelection && String(window.getSelection())) return; // the person was selecting text, not opening
+    nav('/reviewers/' + r.id, { viewTransition: true });
+  };
   const card = (r) => {
     const editing = rename && rename.id === r.id; const fo = folderOf(r);
-    return <article key={r.id} className={`material-card lib-card ${sel.has(r.id) ? 'selected' : ''}`}>
+    return <article key={r.id} data-flip={r.id} className={`material-card lib-card is-clickable ${sel.has(r.id) ? 'selected' : ''}`} onClick={(e) => openCard(e, r)}>
       <div className="material-card-top"><div className="lib-lead">{pick(r)}<div className="file-tile purple"><Sparkles size={20} /></div></div>
         <div className="lib-icons">{mark(r)}<button type="button" className="plain-icon" aria-label={`Delete ${r.title}`} onClick={() => setDlg({ kind: 'delete', targets: [r] })}><Trash2 size={18} /></button></div></div>
       {editing
@@ -109,6 +116,7 @@ export default function ReviewerLibrary() {
   };
 
   const swapKey = [f.folder, f.unfiled ? 1 : 0, f.style, f.fav ? 1 : 0].join('|'); // changes when a sidebar filter changes, which replays the results animation
+  const flipRef = useFlip(shown.map((r) => r.id).join(','), swapKey + '|' + sort); // bookmarking glides the reviewer up instead of teleporting it
   const facetBtn = (on, label, count, onClick, icon) => <button type="button" key={label} className={`${on ? 'on' : ''}${count === 0 && !on ? ' zero' : ''}`.trim()} aria-pressed={on} onClick={onClick}><span className="rv-fl">{icon}{label}</span><small>{count}</small></button>;
   const moveStart = (() => { const t = dlg && dlg.kind === 'move' ? dlg.targets : []; const fs = [...new Set(t.map(folderOf))]; return fs.length === 1 ? fs[0] : ''; })();
 
@@ -139,7 +147,7 @@ export default function ReviewerLibrary() {
         <div className="lib-summary"><p className="muted" role="status" aria-live="polite">{list.length === 0 ? 'No matching reviewers' : `Showing ${shown.length} of ${list.length}${list.length !== items.length ? ` (filtered from ${items.length})` : ''}`}</p>
           {selecting && list.length > 0 && <label className="check-inline"><input type="checkbox" checked={list.every((r) => sel.has(r.id))} onChange={(e) => setSel(e.target.checked ? new Set(list.map((r) => r.id)) : new Set())} /> Select all {list.length}</label>}</div>
         <div className="chips lib-chips" aria-label="Active filters" aria-hidden={!active.length}>{active.length > 0 && <>{active.map(([k, label]) => <button type="button" key={k} className="chip" onClick={() => set({ [k]: k === 'fav' || k === 'unfiled' ? false : '' })} aria-label={`Remove filter ${label}`}>{label} <X size={12} /></button>)}<button type="button" className="link-btn" onClick={clearAll}>Clear all</button></>}</div>
-        <div key={swapKey} className="lib-swap">
+        <div key={swapKey} className="lib-swap" ref={flipRef}>
         {list.length === 0 ? <div className="empty-state"><Search size={32} /><b>No reviewers match</b><p>Try different words or remove a filter.</p><Button variant="outline" onClick={clearAll}>Clear all filters</Button></div>
           : <div className="material-grid">{shown.map(card)}</div>}
         </div>

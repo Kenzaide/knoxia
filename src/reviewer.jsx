@@ -188,7 +188,7 @@ export default function CreateReviewer() {
           <div className="preview-badges"><span>Key concepts</span><span>Definitions</span><span>Examples</span></div>
           <p className="rv-hint">Demo mode: this runs on your device with simple text rules. No AI service is connected yet.</p></>}
       </div>
-      <SavedReviewers flush />
+      <SavedReviewers flush limit={3} />
       </div>
     </div></>;
 }

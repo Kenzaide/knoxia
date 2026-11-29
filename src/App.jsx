@@ -46,6 +46,7 @@ import { GroupQuizPlay } from './activities.jsx';
 import { ProfileSocial } from './profileSocial.jsx';
 import { useIncomingCount } from './friendsStore.js';
 import { FloatingElements, HeroOrbit } from './floatingElements.jsx';
+import Tooltips from './tooltip.jsx';
 
 
 // In-app navigation helper. Always goes through the router (no full page reloads).
@@ -135,8 +136,16 @@ function useMedia(query) {
 }
 // The only account/profile control in the app shell: the card links to the profile, the three dots open Settings and Log out.
 function AccountMenu({admin,me,close,onLogout}) {
-  const [open,setOpen]=useState(false); const wrap=useRef(null); const btn=useRef(null); const menu=useRef(null); const {pathname}=useLocation();
+  const [open,setOpen]=useState(false); const wrap=useRef(null); const btn=useRef(null); const menu=useRef(null); const {pathname}=useLocation(); const [side,setSide]=useState(null);
   useEffect(()=>{setOpen(false)},[pathname]);
+  // On desktop the menu opens beside the sidebar (to the right of the ••• button) so it never covers the navigation.
+  // The phone drawer is only 254px wide, so there it keeps opening upwards inside the drawer.
+  useLayoutEffect(()=>{
+    if(!open){setSide(null);return;}
+    if(window.matchMedia&&window.matchMedia('(max-width:760px)').matches){setSide(null);return;}
+    const place=()=>{ if(!btn.current)return; const r=btn.current.getBoundingClientRect(); const sb=btn.current.closest('.sidebar'); const edge=sb?sb.getBoundingClientRect().right:r.right; setSide({left:Math.round(edge+10),bottom:Math.max(12,Math.round(window.innerHeight-r.bottom-2))}); };
+    place(); window.addEventListener('resize',place); return()=>window.removeEventListener('resize',place);
+  },[open]);
   const items=()=>[...(menu.current?.querySelectorAll('[role="menuitem"]')||[])];
   useEffect(()=>{
     if(!open)return;
@@ -159,7 +168,7 @@ function AccountMenu({admin,me,close,onLogout}) {
     {admin?<div className="side-user-link"><Avatar initials="AD" online/>{text}</div>
     :<NavLink viewTransition to="/profile" onClick={close} className={({isActive})=>`side-user-link${isActive?' active':''}`} aria-label={`View your profile, ${me.displayName}`}><UserAvatar online/>{text}</NavLink>}
     <button ref={btn} type="button" className="side-user-more" aria-label="Account menu" aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu" onClick={()=>setOpen(o=>!o)}><MoreHorizontal size={18}/></button>
-    {open&&<div id="account-menu" ref={menu} className="side-user-menu" role="menu" aria-label="Account" onKeyDown={onKey}>
+    {open&&<div id="account-menu" ref={menu} className={`side-user-menu${side?' is-side':''}`} style={side?{left:side.left,bottom:side.bottom}:undefined} role="menu" aria-label="Account" onKeyDown={onKey}>
       <Link role="menuitem" to="/settings" onClick={pick}><Settings size={17}/>Settings</Link>
       <div role="separator" className="menu-sep"/>
       <button role="menuitem" type="button" className="danger" onClick={()=>{setOpen(false);onLogout()}}><LogOut size={17}/>Log out</button>
@@ -207,7 +216,7 @@ function NotificationBell() {
   },[open]);
   const markRead=id=>setItems(a=>a.map(x=>x.id===id?{...x,read:true}:x));
   const markAll=()=>setItems(a=>a.map(x=>({...x,read:true})));
-  const openNote=x=>{markRead(x.id); setOpen(false); if(x.to) nav(x.to);}; // the whole row opens it, not just the arrow
+  const openNote=x=>{markRead(x.id); setOpen(false); nav(x.to||'/notifications');}; // the whole row opens it, not just the arrow; notes without a target open the Notifications page
   return <div className="notif-wrap" ref={box}>
     <button ref={btn} type="button" className="icon-btn notification" aria-label={`Notifications${unread?`, ${unread} unread`:''}`} aria-haspopup="true" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
       <Bell size={18}/>{unread>0&&<span className="notif-badge">{unread}</span>}
@@ -216,7 +225,7 @@ function NotificationBell() {
       <div className="notif-head"><b>Notifications</b>{unread>0?<button type="button" className="link-btn" onClick={markAll}>Mark all as read</button>:<span className="muted-sm">All caught up</span>}</div>
       <ul className="notif-list">
         {items.length===0&&<li className="notif-empty">No notifications yet.</li>}
-        {items.map(x=><li key={x.id} className={`notif-item${x.read?'':' unread'}`}>
+        {items.map(x=><li key={x.id} className={`notif-item${x.read?'':' unread'}`} onClick={e=>{if(e.target.closest('button'))return;openNote(x);}}>
           <button type="button" className="notif-main" onClick={()=>openNote(x)} title={`Open: ${x.t}`}>
             <span className="notif-dot" aria-hidden="true"/>
             <span className="notif-text"><b>{x.t}</b><small>{x.s}</small></span>
@@ -483,13 +492,17 @@ function pageTitle(path) {
 // Browser tab title, scroll position and keyboard focus on every navigation.
 const scrollStore = new Map(); // history entry key -> scrollY, so Back/Forward land where you left
 function RouteEffects() {
-  const {pathname,hash,key}=useLocation(); const type=useNavigationType(); const keyRef=useRef(key); const first=useRef(true);
+  const {pathname,hash,key}=useLocation(); const type=useNavigationType(); const keyRef=useRef(key); const first=useRef(true); const lastPath=useRef(pathname);
   useEffect(()=>{ if('scrollRestoration' in history) history.scrollRestoration='manual';
     const onScroll=()=>scrollStore.set(keyRef.current,window.scrollY);
     window.addEventListener('scroll',onScroll,{passive:true}); return()=>window.removeEventListener('scroll',onScroll); },[]);
   useLayoutEffect(()=>{
     keyRef.current=key; const p=normalizePath(pathname); const saved=scrollStore.get(key);
     const t=publicTitles[p]||pageTitle(p); document.title=p==='/'?'KNOXIA · '+t:t+' · KNOXIA';
+    // Filters, tabs and sort orders only change the query string (history "replace"), so the page itself hasn't changed:
+    // keep the scroll position and keyboard focus where they are instead of jumping to the top on every click.
+    const samePage=lastPath.current===pathname; lastPath.current=pathname;
+    if(samePage&&!first.current&&type!=='POP'&&!hash) return;
     if(type==='POP'&&saved!=null){ window.scrollTo(0,saved); if(saved>0)setTimeout(()=>{ if(window.scrollY===0)window.scrollTo(0,saved); },500); }
     else if(hash&&document.getElementById(decodeURIComponent(hash.slice(1)))) document.getElementById(decodeURIComponent(hash.slice(1))).scrollIntoView();
     else window.scrollTo(0,0);
@@ -511,7 +524,7 @@ class AppErrorBoundary extends React.Component {
     </main>;
   }
 }
-export default function App() { return <AppErrorBoundary><RouteEffects/><AppRoutes/></AppErrorBoundary>; }
+export default function App() { return <AppErrorBoundary><RouteEffects/><AppRoutes/><Tooltips/></AppErrorBoundary>; }
 
 function HubSummary(){
  const pr=useStudyProgress();const [tasks]=usePlan();const minutes=Math.floor(todayStudySeconds(pr.events)/60);

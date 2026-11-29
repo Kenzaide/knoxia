@@ -302,3 +302,78 @@ html:has(.lib){scrollbar-gutter:stable}
 /* --- AI Reviewer: Saved reviewers sits under the preview panel instead of leaving a gap below it --- */
 .builder-side{display:grid;gap:17px;min-width:0;align-content:start}
 .builder-side>.list-panel{margin:0}
+
+/* --- Custom tooltips (see tooltip.jsx) --- */
+.kn-tip{position:fixed;z-index:1000;pointer-events:none;max-width:260px;padding:6px 10px;border-radius:8px;background:var(--text,#13203a);color:var(--card,#fff);font-size:12.5px;font-weight:600;line-height:1.35;letter-spacing:.005em;box-shadow:0 8px 22px rgba(15,27,51,.22);opacity:0;transform:translateY(3px);transition:opacity .14s ease,transform .14s ease;overflow-wrap:anywhere}
+.kn-tip.below{transform:translateY(-3px)}
+.kn-tip.on{opacity:1;transform:none}
+.kn-tip::after{content:"";position:absolute;left:var(--arrow,50%);bottom:-4px;width:8px;height:8px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0}
+.kn-tip.below::after{bottom:auto;top:-4px;border-radius:2px 0 0 0}
+@media(prefers-reduced-motion:reduce){.kn-tip{transition:none;transform:none}}
+
+/* --- Whole-card click on My Materials / My Reviewers --- */
+.material-card.is-clickable{cursor:pointer}
+
+/* --- Search filters: Sort and Group selects are wide enough to read their longest option --- */
+.lib-toolbar .kn-select{flex:0 0 auto;width:196px;min-width:196px}
+.lib-toolbar .kn-select[aria-label="Group materials"],.lib-toolbar .kn-select:has([aria-label="Group materials"]){width:212px;min-width:212px}
+@media(max-width:900px){.lib-toolbar .kn-select{flex:1 1 170px;width:auto;min-width:150px}}
+
+/* --- AI Reviewer: a tighter builder so the page isn't mostly empty space ---
+   Saved reviewers already sits under "Your reviewer preview" (.builder-side); these rules shrink the form next to it. */
+.builder-layout{gap:var(--s-4,14px)}
+.builder-form{gap:6px}
+.builder-form .field-label{margin:4px 0 0}
+.builder-form .textarea{height:64px;min-height:64px}
+.builder-form .choice-grid{gap:6px}
+.builder-form .choice{padding:9px 11px;gap:2px;grid-template-columns:auto 1fr;column-gap:9px;align-items:center}
+.builder-form .choice svg{grid-row:1/3}
+.builder-form .choice small{line-height:1.3}
+.builder-form .rv-actions{margin-top:4px}
+.builder-side{gap:var(--s-4,14px)}
+.builder-side .preview-panel{min-height:0}
+.builder-side .preview-panel .preview-lines{margin:10px 0}
+.builder-side .list-panel .list-head{margin-bottom:6px}
+@media(max-width:800px){.builder-form .choice{grid-template-columns:auto 1fr}}
+
+/* --- Notifications: the whole row is the click target --- */
+.notif-item{cursor:pointer}
+.phase6-task.is-clickable{cursor:pointer;border-radius:var(--r-ctl,10px);transition:background-color .15s ease}
+.phase6-task.is-clickable:hover{background:var(--soft)}
+.phase6-task .phase6-note{text-align:left;flex:1;min-width:0}
+.phase6-task .phase6-note small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.phase6-task.is-open .phase6-note small{-webkit-line-clamp:unset;display:block}
+
+/* --- Sidebar account menu: opens to the side of the ••• button instead of covering the navigation --- */
+.side-user-menu.is-side{position:fixed;right:auto;top:auto;width:200px;z-index:80;animation:sideMenuIn .16s cubic-bezier(.2,.7,.3,1)}
+.side-user-menu.is-side::before{content:"";position:absolute;left:-5px;bottom:17px;width:9px;height:9px;background:var(--card);border-left:1px solid var(--border);border-bottom:1px solid var(--border);transform:rotate(45deg)}
+@keyframes sideMenuIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.side-user-menu.is-side{animation:none}}
+
+/* --- Analytics export dialog --- */
+.dialog.export-dialog{width:min(100%,460px)}
+.export-dialog .dialog-icon.info{background:var(--tint);color:var(--blue)}
+.export-dialog p{margin-bottom:16px}
+.export-options{display:grid;gap:8px;margin-bottom:20px}
+.export-option{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+.export-option:hover{border-color:var(--border-2);background:var(--soft)}
+.export-option.on{border-color:var(--blue);background:var(--tint);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 14%,transparent)}
+.export-option:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.export-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--soft);color:var(--blue)}
+.export-option.on .export-ico{background:var(--card)}
+.export-copy{display:grid;gap:1px;min-width:0}.export-copy b{font-size:14px}.export-copy small{font-size:12px;color:var(--muted)}
+.export-option em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+.export-check{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border-2);color:#fff}
+.export-option.on .export-check{background:var(--blue);border-color:var(--blue)}
+
+/* --- Settings: switching tabs no longer moves the page ---
+   Tabs differ a lot in height; the scrollbar used to appear/disappear and nudge everything sideways. */
+html:has(.settings-layout){scrollbar-gutter:stable}
+@supports not (scrollbar-gutter:stable){html:has(.settings-layout){overflow-y:scroll}}
+.settings-layout{align-items:start}
+.settings-layout .settings-menu{position:sticky;top:76px}
+.settings-layout .settings-form{min-height:max(420px,calc(100dvh - 260px));min-width:0}
+.settings-layout .settings-form>*{animation:set-fade .2s ease both}
+@keyframes set-fade{from{opacity:0}to{opacity:1}}
+@media(max-width:900px){.settings-layout .settings-menu{position:static}.settings-layout .settings-form{min-height:0}}
+@media(prefers-reduced-motion:reduce){.settings-layout .settings-form>*{animation:none}}

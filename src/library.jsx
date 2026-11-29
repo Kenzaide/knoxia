@@ -4,6 +4,7 @@ import { Search, Upload, FileText, Trash2, ArrowUpRight, FolderOpen, Star, Layou
 import { useMaterials, toast, colorOf, fmtDate, fmtSize, sizeBytes } from './materials.jsx';
 import { useUserData } from './storage.js';
 import { Button, SectionTitle, ConfirmDialog, PageSkeleton, usePending, Select } from './ui.jsx';
+import { favoritesFirst, useFlip } from './flip.js';
 
 /* ---------- filtering and sorting (pure, easy to test) ---------- */
 export const SORTS = [['newest', 'Newest first'], ['oldest', 'Oldest first'], ['name', 'Name A–Z'], ['name-desc', 'Name Z–A'], ['size-desc', 'Largest first'], ['size', 'Smallest first'], ['subject', 'Subject']];
@@ -53,7 +54,7 @@ export default function MaterialLibrary() {
   const clearAll = () => { const n = new URLSearchParams(); if (sort !== 'newest') n.set('sort', sort); if (group) n.set('group', group); setSp(n, { replace: true }); setLimit(PAGE); };
   const active = [f.q && ['q', `“${f.q}”`], f.subject && ['subject', f.subject], f.type && ['type', f.type], f.tag && ['tag', `#${f.tag}`], f.fav && ['fav', 'Favorites'], f.added !== 'any' && ['added', ADDED.find((a) => a[0] === f.added)[1]]].filter(Boolean);
 
-  const list = useMemo(() => sortItems(items.filter((m) => matches(m, f)), sort), [items, sp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => favoritesFirst(sortItems(items.filter((m) => matches(m, f)), sort)), [items, sp]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = list.slice(0, limit);
   const facet = (key, values) => { const base = items.filter((m) => matches(m, f, key)); return values.map((v) => [v, base.filter((m) => (key === 'subject' ? m.subject === v : key === 'type' ? m.type === v : (m.tags || []).includes(v))).length]); };
   const subjects = useMemo(() => [...new Set([...items.map((m) => m.subject), f.subject].filter(Boolean))].sort(), [items, f.subject]);
@@ -65,6 +66,7 @@ export default function MaterialLibrary() {
   const tagFacet = tagNames.map((t) => [t, tagCounts.get(t) || 0]); // order comes from the whole library, so tags don't shuffle while filtering
   const swapKey = [f.subject, f.type, f.tag, f.fav ? 1 : 0, f.added].join('|'); // changes when a sidebar filter changes, which replays the results animation
   const favCount = items.filter((m) => matches(m, f, 'fav') && m.favorite).length;
+  const flipRef = useFlip(shown.map((m) => m.id).join(','), swapKey + '|' + view + '|' + group); // starring glides the item up instead of teleporting it
 
   // selection only ever contains materials that still exist
   useEffect(() => { setSel((s) => { const ids = new Set(items.map((m) => m.id)); const n = new Set([...s].filter((id) => ids.has(id))); return n.size === s.size ? s : n; }); }, [items]);
@@ -88,13 +90,13 @@ export default function MaterialLibrary() {
   const tags = (m, max = 3) => { const t = m.tags || []; return t.length ? <div className="lib-tags">{t.slice(0, max).map((x) => <button type="button" key={x} className={f.tag === x ? 'on' : ''} onClick={() => set({ tag: f.tag === x ? '' : x })}>#{x}</button>)}{t.length > max && <span>+{t.length - max}</span>}</div> : null; };
   const sortHead = (label, asc, desc) => <button type="button" className="lib-sort" onClick={() => set({ sort: sort === asc ? desc : asc })} aria-label={`Sort by ${label}`}>{label}{sort === asc ? <ChevronUp size={14} /> : sort === desc ? <ChevronDown size={14} /> : null}</button>;
 
-  const card = (m) => <article key={m.id} className={`material-card lib-card ${sel.has(m.id) ? 'selected' : ''}`}>
+  const card = (m) => <article key={m.id} data-flip={m.id} className={`material-card lib-card is-clickable ${sel.has(m.id) ? 'selected' : ''}`} onClick={(e) => { if (e.defaultPrevented || e.target.closest('button,a,input,textarea,select,label,form')) return; if (window.getSelection && String(window.getSelection())) return; nav('/materials/' + m.id); }}>
     <div className="material-card-top"><div className="lib-lead">{pick(m)}<div className={`file-tile ${m.color || colorOf(m.type)}`}><FileText size={20} /></div></div><div className="lib-icons">{star(m)}<button type="button" className="plain-icon" aria-label={`Delete ${m.name}`} onClick={() => setDel([m])}><Trash2 size={18} /></button></div></div>
     <h3><Mark text={m.name} q={f.q} /></h3>
     <p><button type="button" className="lib-subject" onClick={() => set({ subject: f.subject === m.subject ? '' : m.subject })}>{m.subject}</button></p>
     {tags(m)}<div className="material-meta"><span>{m.type} · {m.size}</span><span>{fmtDate(m.uploaded)}</span></div>
     <div className="material-actions"><button type="button" onClick={() => nav('/materials/' + m.id)}>Open material <ArrowUpRight size={16} /></button></div></article>;
-  const row = (m) => <div key={m.id} className={`lib-row ${sel.has(m.id) ? 'selected' : ''}`} role="listitem">
+  const row = (m) => <div key={m.id} data-flip={m.id} className={`lib-row ${sel.has(m.id) ? 'selected' : ''}`} role="listitem">
     <div className="lib-lead">{pick(m)}<div className={`file-tile ${m.color || colorOf(m.type)}`}><FileText size={18} /></div></div>
     <div className="lib-name"><button type="button" className="lib-title" onClick={() => nav('/materials/' + m.id)}><Mark text={m.name} q={f.q} /></button>{tags(m, 4)}</div>
     <button type="button" className="lib-subject lib-col" onClick={() => set({ subject: f.subject === m.subject ? '' : m.subject })}>{m.subject}</button>
@@ -128,7 +130,7 @@ export default function MaterialLibrary() {
           {selecting && list.length > 0 && <label className="check-inline"><input type="checkbox" checked={list.every((m) => sel.has(m.id))} onChange={(e) => setSel(e.target.checked ? new Set(list.map((m) => m.id)) : new Set())} /> Select all {list.length}</label>}</div>
         <div className="chips lib-chips" aria-label="Active filters" aria-hidden={!active.length}>{active.length > 0 && <>{active.map(([k, label]) => <button type="button" key={k} className="chip" onClick={() => set({ [k]: k === 'added' ? 'any' : k === 'fav' ? false : '' })} aria-label={`Remove filter ${label}`}>{label} <X size={12} /></button>)}<button type="button" className="link-btn" onClick={clearAll}>Clear all</button></>}</div>
 
-        <div key={swapKey} className="lib-swap">
+        <div key={swapKey} className="lib-swap" ref={flipRef}>
         {list.length === 0 ? <div className="empty-state"><Search size={32} /><b>No materials match</b><p>Try different words or remove a filter.</p><Button variant="outline" onClick={clearAll}>Clear all filters</Button></div> :
           groups.map(([label, rows]) => <div key={label || 'all'} className="lib-group">
             {group && <h3 className="lib-group-title">{label} <span>{groupTotal(label)}</span></h3>}
