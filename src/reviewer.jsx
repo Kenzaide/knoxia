@@ -135,7 +135,7 @@ export default function CreateReviewer() {
     logEvent(`Reviewer created: ${name.slice(0, 80)}`); toast('Reviewer saved'); nav('/reviewers/' + id, { viewTransition: true });
   };
 
-  return <><SectionTitle title="Create AI Reviewer" subtitle="Turn your learning materials into a reviewer that works for you." />
+  return <><SectionTitle title="AI Reviewer" subtitle="Turn your learning materials into a reviewer that works for you." />
     <div className="builder-layout">
       <div className="panel builder-form">
         <label className="field-label" htmlFor="rv-title">Reviewer title</label>

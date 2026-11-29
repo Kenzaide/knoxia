@@ -3,12 +3,12 @@
 
 export const STUDENT_PAGES = [
   ['Dashboard', '/dashboard', 'home overview'], ['My Materials', '/materials', 'library files notes pdf'], ['Upload Materials', '/materials/upload', 'add file'],
-  ['My Reviewers', '/reviewers', 'reviewer notes summary'], ['Create AI Reviewer', '/reviewers/create', 'generate summary'],
-  ['Ask Knowl', '/study-companion', 'knowl study companion ai chat help tutor'], ['Flashcard Library', '/flashcards', 'decks cards'],
+  ['My Reviewers', '/reviewers', 'reviewer notes summary'], ['AI Reviewer', '/reviewers/create', 'create generate summary'],
+  ['Ask Knowl', '/study-companion', 'knowl study companion ai chat help tutor'], ['Flashcards', '/flashcards', 'decks cards'],
   ['Create Quiz', '/quizzes/create', 'new quiz'], ['AI Quizzes', '/quizzes/ai', 'generated'], ['Quiz History', '/quizzes/attempts', 'results scores'],
   ['Community', '/study-community', 'study community feed rooms posts'], ['Planner', '/study-hub', 'study hub calendar streaks tasks schedule'], ['Friends', '/friends', 'people'],
-  ['Progress', '/progress', 'study progress stats'], ['Leaderboards', '/leaderboards', 'rank xp'], ['Achievements & Badges', '/achievements', 'awards'],
-  ['Learning Analytics', '/analytics', 'insights'], ['Missions', '/missions', 'goals'], ['Challenges', '/challenges', 'friend battle quiz'],
+  ['Progress', '/progress', 'study progress stats'], ['Leaderboards', '/leaderboards', 'rank xp'], ['Achievements', '/achievements', 'awards'],
+  ['Analytics', '/analytics', 'insights'], ['Missions', '/missions', 'goals'], ['Challenges', '/challenges', 'friend battle quiz'],
   ['Notifications', '/notifications', 'alerts'], ['Settings', '/settings', 'account preferences'], ['Profile', '/profile', 'me'],
 ].map(([label, to, keys]) => ({ label, to, keys }));
 

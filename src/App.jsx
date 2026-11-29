@@ -70,7 +70,7 @@ const navGroups = [
     ['My Reviewers','/reviewers',Bookmark,['/reviewers'],['/reviewers/create']],
     ['Ask Knowl','/study-companion',BrainCircuit],
     ['Flashcards','/flashcards',Layers],
-    ['Quizzes','/quizzes/ai',BookOpen,['/quizzes']],
+    ['AI Quizzes','/quizzes/ai',BookOpen,['/quizzes']],
   ]},
   { label: 'Social learning', items: [
     ['Community','/study-community',MessageSquare,['/study-community','/study-rooms','/feed']],
@@ -96,10 +96,10 @@ const adminNav = [
 const titleMap = {
   '/study-community':'Community','/study-hub':'Planner',
   '/dashboard':'Dashboard','/materials':'My Materials','/materials/upload':'Upload Materials',
-  '/reviewers':'My Reviewers','/reviewers/create':'Create AI Reviewer','/study-companion':'Ask Knowl',
-  '/flashcards':'Flashcard Library','/quizzes/create':'Create Quiz','/quizzes/ai':'AI Quizzes','/quizzes/ai/new':'Generate an AI quiz','/quizzes/attempts':'Quiz History','/feed':'Learning Feed',
+  '/reviewers':'My Reviewers','/reviewers/create':'AI Reviewer','/study-companion':'Ask Knowl',
+  '/flashcards':'Flashcards','/quizzes/create':'Create Quiz','/quizzes/ai':'AI Quizzes','/quizzes/ai/new':'Generate an AI quiz','/quizzes/attempts':'Quiz History','/feed':'Learning Feed',
   '/friends':'Friends','/study-rooms':'Study Rooms','/challenges':'Challenges','/challenges/leaderboard':'Challenge leaderboard',
-  '/progress':'Progress','/leaderboards':'Leaderboards','/achievements':'Achievements & Badges','/analytics':'Learning Analytics',
+  '/progress':'Progress','/leaderboards':'Leaderboards','/achievements':'Achievements','/analytics':'Analytics',
   '/missions':'Missions','/streaks':'Study Streaks',
   '/study-planner':'Study Planner','/study-calendar':'Study Calendar','/settings':'Settings','/notifications':'Notifications',
   '/admin/dashboard':'Platform overview','/admin/users':'User management','/admin/moderation':'Content moderation',
@@ -361,8 +361,8 @@ function GenericPage({title}) { const data={
  'Study Rooms':['Study together, stay focused.','Create a virtual space for focused study sessions.','Create a room','Machine Learning Review','Automata Theory Study Group','Finals Preparation Room'],
  'Challenges':['A little friendly competition goes a long way.','Challenge friends and test your knowledge.','Create challenge','Machine Learning Face-off','Automata Speed Round','Cybersecurity Challenge'],
  'Leaderboards':['Celebrate progress, not just scores.','See how your learning journey compares with others.','This week','Kenneth Punla','Mika Santos','Alex Rivera'],
- 'Achievements & Badges':['Every milestone deserves recognition.','Collect badges as you build better learning habits.','Your collection','7-Day Streak','Quiz Master','Early Bird'],
- 'Learning Analytics':['Understand your progress at a glance.','Use your learning data to make your next study session count.','Export report','Quiz performance','Study activity','Topic mastery'],
+ 'Achievements':['Every milestone deserves recognition.','Collect badges as you build better learning habits.','Your collection','7-Day Streak','Quiz Master','Early Bird'],
+ 'Analytics':['Understand your progress at a glance.','Use your learning data to make your next study session count.','Export report','Quiz performance','Study activity','Topic mastery'],
  'Study Planner':['Make time for what matters.','Plan your sessions and keep your goals within reach.','Add study session','Machine Learning review','Automata Theory practice','Computer Architecture'],
  'Notifications':['Stay updated with your learning activity.','Your latest reminders, updates, and interactions.','Mark all as read','Your quiz result is ready','Mika sent you a friend request','You earned a new achievement'],
  'Settings':['Manage your account and preferences.','Customize your KNOXIA experience.','Save changes','Profile information','Account security','Notifications & privacy'],
@@ -490,7 +490,7 @@ function HubSummary(){
 function NestedBack(){
  const {pathname:p}=useLocation();
  if(p==='/quizzes/ai'||p.startsWith('/quizzes/ai/'))return null;
- const rules=[[/^\/materials\//,'/materials','My Materials'],[/^\/reviewers\//,'/reviewers','My Reviewers'],[/^\/flashcards\//,'/flashcards','Flashcards'],[/^\/quizzes\/attempts\//,'/quizzes/attempts','Quiz History'],[/^\/quizzes\/(?!ai$|attempts$)/,'/quizzes/ai','Quizzes'],[/^\/study-rooms\//,'/study-community?tab=rooms','Community'],[/^\/challenges\//,'/challenges','Challenges']];
+ const rules=[[/^\/materials\//,'/materials','My Materials'],[/^\/reviewers\//,'/reviewers','My Reviewers'],[/^\/flashcards\//,'/flashcards','Flashcards'],[/^\/quizzes\/attempts\//,'/quizzes/attempts','Quiz History'],[/^\/quizzes\/(?!ai$|attempts$)/,'/quizzes/ai','AI Quizzes'],[/^\/study-rooms\//,'/study-community?tab=rooms','Community'],[/^\/challenges\//,'/challenges','Challenges']];
  const match=rules.find(([pattern])=>pattern.test(p));if(!match)return null;
  if(p.endsWith('/study')&&p.startsWith('/flashcards/'))return <Link className="patch52-back" to={p.slice(0,-6)}>← Back to deck</Link>;
  if(p.includes('/study-rooms/')&&p.includes('/quiz/'))return <Link className="patch52-back" to={p.split('/quiz/')[0]}>← Back to room</Link>;

@@ -32,7 +32,7 @@ function LevelCard({ g }) {
 export function Achievements() {
   const g = useMyGamification(); const list = g.achievements; const got = list.filter((a) => a.earned).length;
   return <>
-    <SectionTitle title="Achievements & Badges" subtitle="Collect badges as you build better learning habits." />
+    <SectionTitle title="Achievements" subtitle="Collect badges as you build better learning habits." />
     <LevelCard g={g} />
     <div className="stats-grid compact">
       <Stat label="Earned" value={String(got)} note="Badges collected" icon={Medal} tone="orange" />

@@ -105,7 +105,7 @@ export function FlashcardLibrary() {
   return <>
     {lib.error && <div className="notice error" role="alert">{lib.error}</div>}
     {lib.loading && <p className="muted" role="status">Loading flashcards from Supabase…</p>}
-    <SectionTitle title="Flashcard Library" subtitle="Practice active recall and make knowledge stick." action={<div className="head-actions"><Button variant="outline" icon={Plus} onClick={() => { setCreating((c) => !c); setErr(''); }}>Create deck</Button><Button icon={Layers} onClick={() => { setAiOpen(v => !v); setAiError(''); }}>Generate with AI</Button></div>} />
+    <SectionTitle title="Flashcards" subtitle="Practice active recall and make knowledge stick." action={<div className="head-actions"><Button variant="outline" icon={Plus} onClick={() => { setCreating((c) => !c); setErr(''); }}>Create deck</Button><Button icon={Layers} onClick={() => { setAiOpen(v => !v); setAiError(''); }}>Generate with AI</Button></div>} />
     {aiOpen && <section className="panel fc-ai-panel" aria-label="AI flashcard generator">
       <h3>Generate flashcards with Gemini</h3><p className="muted">Use an uploaded file or pasted notes. Preview before saving.</p>
       <form onSubmit={generateAI}>
