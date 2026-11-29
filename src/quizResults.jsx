@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, CheckCircle2, Clock3, History, ListChecks, MinusCircle, RotateCcw, Target, Trash2, TrendingDown, TrendingUp, XCircle } from 'lucide-react';
 import { ConfirmDialog, SectionTitle, Select } from './ui.jsx';
+import { persistPracticeAttempt } from './lib/learningApi.js';
+import { getSession } from './session.js';
 import { toast } from './materials.jsx';
 import { useProfile } from './accounts.js';
 import { KEYS, logEvent, pushLS } from './data.js';
@@ -29,10 +31,12 @@ const STATUS = { correct: ['active', 'Correct'], wrong: ['wrong', 'Incorrect'], 
 /** Saves a finished attempt and opens its results. `extra` is anything beyond the basics (e.g. kind: 'missed'). */
 export function saveAttempt({ questions, ans, secs, title, quizId = '', extra = {} }, me) {
   const a = {
-    id: String(Date.now()), n: questions.length, ans, score: ans.filter((x, i) => x === questions[i].answer).length, date: new Date().toISOString(),
+    id: crypto.randomUUID(), n: questions.length, ans, score: ans.filter((x, i) => x === questions[i].answer).length, date: new Date().toISOString(),
     quizId, title, questions, ...(typeof secs === 'number' ? { secs } : {}), ...extra,
   };
   pushLS(KEYS.attempts, a); logEvent(`Quiz submitted by ${me.displayName}: ${title.slice(0, 80)}`);
+  const uid=getSession()?.user?.id;
+  if(uid)persistPracticeAttempt(a,uid).catch(e=>{console.error(e);toast('Result saved on this device. Unable to sync online.','error');});
   return a.id;
 }
 
