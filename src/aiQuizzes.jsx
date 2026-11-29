@@ -190,7 +190,7 @@ export default function AIQuizzes() {
     : isResults ? ['AI Quiz Results', quiz ? titleOf(quiz) : 'Your saved score and answer explanations']
     : [isRetake ? 'Retake missed questions' : 'AI Quiz Session', titleOf(quiz)];
   const headerAction = isList
-    ? <Link className="btn primary" to="/quizzes/ai/new"><Plus size={16} />Generate AI quiz</Link>
+    ? <div className="head-actions"><Link className="btn outline" to="/quizzes/attempts">History</Link><Link className="btn primary" to="/quizzes/ai/new"><Plus size={16} />Generate AI quiz</Link></div>
     : <Link className="btn outline" to="/quizzes/ai"><ArrowLeft size={16} />All AI quizzes</Link>;
 
   return <div className="aiq" style={{padding:0,margin:0,maxWidth:"none"}}>
