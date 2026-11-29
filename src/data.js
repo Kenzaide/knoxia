@@ -1,3 +1,6 @@
+import { useEffect, useState, useMemo } from 'react';
+import { useAuth } from './session.js';
+import { syncManualAttempts } from './lib/learningApi.js';
 import { useUserData, userData } from './storage.js';
 import { useNotifications } from './lib/notifications.js';
 
@@ -81,3 +84,14 @@ export const usePlan = () => useUserData(KEYS.plan, NONE);
 export const useSettings = () => useUserData(KEYS.settings, SETTINGS_DEFAULT);
 export const useReports = () => useUserData(KEYS.reports, NONE);
 export const useLogs = () => useUserData(KEYS.logs, NONE);
+
+export function useSyncedAttempts() {
+ const [local]=useAttempts(); const {user}=useAuth(); const uid=user?.id;
+ const [remote,setRemote]=useState({uid:null,rows:[]});
+ useEffect(()=>{if(!uid)return;let active=true;
+ const load=()=>syncManualAttempts(local,uid).then(rows=>{if(active)setRemote({uid,rows})}).catch(e=>console.warn('Quiz synchronization failed',e.message));
+ load(); window.addEventListener('knoxia-quiz-saved',load);
+ return()=>{active=false;window.removeEventListener('knoxia-quiz-saved',load)};
+ },[uid,local]);
+ return useMemo(()=>{const rows=remote.uid===uid?remote.rows:[];const ids=new Set(local.map(a=>a.id));return [...local,...rows.filter(r=>!ids.has(r.answers?.localAttemptId)&&!ids.has(r.id)&&!local.some(a=>a.quizId===r.quiz_id&&a.score===r.score&&a.n===r.total&&Math.abs(Date.parse(a.date)-Date.parse(r.created_at))<120000)).map(r=>({id:r.id,quizId:r.quiz_id,title:'AI quiz',n:r.total,score:r.score,date:r.created_at,kind:r.answers?.kind,questions:r.answers?.questions,ans:r.answers?.responses}))];},[local,remote,uid]);
+}
