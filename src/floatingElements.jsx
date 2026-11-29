@@ -20,16 +20,13 @@ const SETS = {
     ['shield', 20, 5, 100, -10, 12, 11, 2.6, 0.26, 3],
     ['flashcards', 99, 58, 130, 10, 14, 10.5, 0.9, 0.34, 1],
   ],
-  // the marketing page: spread down the whole page height
+  // the marketing page: five different illustrations down the margins; the other three (trophy, bolt, flame) are in the hero card's orbit
   landing: [
     ['book', 5, 13, 170, -8, 20, 10, 0, 0.9, 0],
     ['brain', 95, 9, 190, 8, 22, 11, 0.8, 0.9, 0],
-    ['bolt', 39, 41, 96, 14, 16, 9, 1.4, 0.6, 2],
-    ['flashcards', 6, 58, 150, 10, 18, 10, 0.4, 0.8, 0],
-    ['crown', 94, 62, 140, -12, 18, 12, 1.9, 0.8, 0],
-    ['trophy', 53, 52, 110, 8, 16, 9.5, 2.3, 0.5, 2],
-    ['flame', 13, 89, 140, -6, 18, 10.5, 1.1, 0.85, 0],
-    ['shield', 88, 88, 160, 9, 20, 11.5, 0.2, 0.85, 0],
+    ['flashcards', 6, 52, 150, 10, 18, 10, 0.4, 0.85, 0],
+    ['crown', 94, 50, 140, -12, 18, 12, 1.9, 0.85, 0],
+    ['shield', 90, 88, 160, 9, 20, 11.5, 0.2, 0.85, 0],
   ],
   // sign in / register / reset: icons frame the card
   auth: [
@@ -52,11 +49,11 @@ const SETS = {
     ['shield', 98, 82, 96, 10, 12, 11, 0.3, 0.85, 0],
     ['flashcards', 40, 10, 76, 10, 10, 12, 2.4, 0.45, 2],
   ],
-  // the card in the landing hero: a few illustrations orbiting it, in front
+  // the card in the landing hero: three illustrations hanging off its edges, in front (placed outside the card so they never cover its text)
   hero: [
-    ['trophy', 96, 4, 128, 12, 14, 8, 0, 1, 0],
-    ['bolt', 1, 94, 100, -12, 12, 9, 1.1, 1, 0],
-    ['flame', 98, 96, 96, 8, 12, 9.5, 0.5, 1, 0],
+    ['trophy', 90, -9, 124, 12, 14, 8, 0, 1, 0],
+    ['bolt', -4, 106, 92, -12, 12, 9, 1.1, 1, 0],
+    ['flame', 100, 108, 96, 8, 12, 9.5, 0.5, 1, 0],
   ],
 };
 
