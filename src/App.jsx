@@ -206,6 +206,7 @@ function NotificationBell() {
   },[open]);
   const markRead=id=>setItems(a=>a.map(x=>x.id===id?{...x,read:true}:x));
   const markAll=()=>setItems(a=>a.map(x=>({...x,read:true})));
+  const openNote=x=>{markRead(x.id); setOpen(false); if(x.to) nav(x.to);}; // the whole row opens it, not just the arrow
   return <div className="notif-wrap" ref={box}>
     <button ref={btn} type="button" className="icon-btn notification" aria-label={`Notifications${unread?`, ${unread} unread`:''}`} aria-haspopup="true" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
       <Bell size={18}/>{unread>0&&<span className="notif-badge">{unread}</span>}
@@ -215,11 +216,11 @@ function NotificationBell() {
       <ul className="notif-list">
         {items.length===0&&<li className="notif-empty">No notifications yet.</li>}
         {items.map(x=><li key={x.id} className={`notif-item${x.read?'':' unread'}`}>
-          <button type="button" className="notif-main" onClick={()=>markRead(x.id)} title={x.read?'':'Mark as read'}>
+          <button type="button" className="notif-main" onClick={()=>openNote(x)} title={`Open: ${x.t}`}>
             <span className="notif-dot" aria-hidden="true"/>
             <span className="notif-text"><b>{x.t}</b><small>{x.s}</small></span>
           </button>
-          <button type="button" className="notif-open" aria-label={`Open: ${x.t}`} onClick={()=>{markRead(x.id); setOpen(false); nav(x.to);}}><ChevronRight size={16}/></button>
+          <button type="button" className="notif-open" aria-label={`Open: ${x.t}`} onClick={()=>openNote(x)}><ChevronRight size={16}/></button>
         </li>)}
       </ul>
       <div className="notif-foot"><button type="button" className="link-btn" onClick={()=>{setOpen(false); nav('/notifications');}}>View all notifications</button></div>

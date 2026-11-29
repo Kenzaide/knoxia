@@ -166,7 +166,7 @@ export function Planner() {
 export function Notifications() {
   const nav = useNavigate(); const [items, setItems] = useNotes(); const unread = items.filter(x => !x.read).length;
   return <><Head title="Notifications" sub={`${unread} unread`} action={<Btn v="outline" icon={Check} onClick={() => setItems(a => a.map(x => ({ ...x, read: true })))}>Mark all as read</Btn>} />
-    <div className="panel list-panel">{items.map(x => <Row key={x.id} icon={Bell} tone={x.read ? 'blue' : 'orange'} title={x.t} sub={x.s} style={{ cursor: 'pointer' }} onClick={() => { setItems(a => a.map(y => y.id === x.id ? { ...y, read: true } : y)); nav(x.to); }}><span className="row-status">{x.read ? 'Read' : 'New'}</span></Row>)}</div></>;
+    <div className="panel list-panel">{items.map(x => <Row key={x.id} icon={Bell} tone={x.read ? 'blue' : 'orange'} title={x.t} sub={x.s} style={{ cursor: 'pointer' }} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }} onClick={() => { setItems(a => a.map(y => y.id === x.id ? { ...y, read: true } : y)); if (x.to) nav(x.to); }}><span className="row-status">{x.read ? 'Read' : 'New'}</span></Row>)}</div></>;
 }
 /* ---------- Admin ---------- */
 export function Moderation() {
