@@ -13,7 +13,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { local, userData, userKey, useUserData } from './storage.js';
 import { useProfile, emailKey } from './accounts.js';
-import { KEYS } from './data.js';
+import { KEYS, useSyncedAttempts } from './data.js';
 import { KEY as DECKS_KEY, SEED as SEED_DECKS } from './flashcards.js';
 import { SEED_MATERIALS } from './materials.jsx';
 import { KEY as PROGRESS_KEY } from './progressStore.js';
@@ -54,7 +54,7 @@ export function usePersonActivity(person, mine) {
   const materials = Array.isArray(storedMaterials) ? storedMaterials : EMPTY_LIST;
   const decks = Array.isArray(storedDecks) ? storedDecks : EMPTY_LIST;
   const reviewers = list(useStoredOf(person, mine, KEYS.reviewers, EMPTY_LIST));
-  const attempts = list(useStoredOf(person, mine, KEYS.attempts, EMPTY_LIST));
+  const storedAttempts = list(useStoredOf(person, mine, KEYS.attempts, EMPTY_LIST)); const syncedAttempts=useSyncedAttempts(); const attempts=mine?syncedAttempts:storedAttempts;
   const log = useStoredOf(person, mine, PROGRESS_KEY, EMPTY_OBJ);
   const missionClaims = useStoredOf(person, mine, 'knoxia-mission-claims', EMPTY_LIST);
   const socialRaw = useStoredOf(person, mine, SOCIAL_KEY, EMPTY_OBJ);
