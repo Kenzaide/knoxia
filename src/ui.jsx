@@ -38,7 +38,7 @@ export function DashboardSkeleton() {
   </div>;
 }
 
-export function SectionTitle({title,subtitle,action}) { return <div className="section-title"><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>; }
+export function SectionTitle({title,subtitle,action}) { return <div className="section-title"><div><h1>{title}</h1>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>; }
 
 export function ConfirmDialog({title,body,confirmLabel,onConfirm,onCancel,icon:Icon=LogOut}) {
   const dialogRef=useRef(null); const titleId=useId(), bodyId=useId(); const cancelRef=useRef(null); const cancelFn=useRef(onCancel); cancelFn.current=onCancel;

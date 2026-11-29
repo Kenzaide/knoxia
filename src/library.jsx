@@ -72,7 +72,12 @@ export default function MaterialLibrary() {
 
   const bulkMove = () => { const s = moveTo.trim().slice(0, 40); if (!s) return; updateMany(ids, { subject: s }); toast(`${ids.length} ${ids.length === 1 ? 'material' : 'materials'} moved to “${s}”`); setMoveTo(''); };
   const bulkFav = () => { const all = chosen.every((m) => m.favorite); updateMany(ids, { favorite: !all }); toast(all ? 'Removed from favorites' : 'Added to favorites'); };
-  const confirmDelete = () => { const targets = del; setDel(null); if (targets.length === 1) remove(targets[0].id); else removeMany(targets.map((m) => m.id)); toast(targets.length === 1 ? 'Material deleted' : `${targets.length} materials deleted`); setSel((s) => { const n = new Set(s); targets.forEach((m) => n.delete(m.id)); return n; }); };
+  const confirmDelete = async () => {
+    const targets = del; setDel(null);
+    const removed = targets.length === 1 ? ((await remove(targets[0].id)) ? 1 : 0) : (await removeMany(targets.map((m) => m.id))).removed;
+    if (removed) toast(removed === 1 ? 'Material deleted' : `${removed} materials deleted`);
+    setSel((s) => { const n = new Set(s); targets.forEach((m) => n.delete(m.id)); return n; });
+  };
 
   const totalBytes = items.reduce((s, m) => s + sizeBytes(m), 0);
   if (loading) return <PageSkeleton cards />;

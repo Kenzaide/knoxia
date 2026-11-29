@@ -44,7 +44,7 @@ export default function AIStudyCompanion() {
   if (!id) { setMessages([]); return; }
   setMessages([]);
   (async () => {
-   const data = await getData(supabase.from('companion_messages').select('id,role,content,created_at').eq('conversation_id', id).order('created_at', { ascending: true }).limit(200));
+   const data = await getData(supabase.from('companion_messages').select('id,role,content,created_at,seq').eq('conversation_id', id).order('seq', { ascending: true }).limit(200));
    if (live) setMessages(data || []);
   })().catch((e) => { if (live) setError(e.message); });
   return () => { live = false; };

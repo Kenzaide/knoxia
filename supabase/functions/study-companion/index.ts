@@ -39,7 +39,7 @@ Deno.serve(withCors(async (req) => {
   const admin = createClient(url, service);
   let history: { role: string; content: string }[] = [];
   if (conversation) {
-   const { data, error } = await userDb.from('companion_messages').select('role,content,created_at').eq('conversation_id', conversation.id).order('created_at', { ascending: false }).limit(16);
+   const { data, error } = await userDb.from('companion_messages').select('role,content,seq').eq('conversation_id', conversation.id).order('seq', { ascending: false }).limit(16);
    if (error) return reply({ error: 'Could not load conversation history' }, 500);
    history = (data || []).reverse();
   }
@@ -71,14 +71,14 @@ Deno.serve(withCors(async (req) => {
   if (!answer) return reply({ error: 'Gemini returned no answer' }, 502);
   if (!conversation) {
    const { data, error } = await userDb.from('companion_conversations').insert({ user_id: user.id, material_id: materialId, title: question.slice(0, 90) }).select('id,material_id').single();
-   if (error || !data) { console.error('Create conversation', error); return reply({ error: 'Could not save conversation: ' + (error?.message || 'No row returned'), code: error?.code || 'UNKNOWN', hint: error?.hint || null }, 500); }
+   if (error || !data) { console.error('Create conversation', error); return reply({ error: 'Could not save the conversation. Please try again.' }, 500); }
    conversation = data;
   }
   const { error: insertError } = await admin.from('companion_messages').insert([
    { conversation_id: conversation.id, role: 'user', content: question },
    { conversation_id: conversation.id, role: 'assistant', content: answer.slice(0, 10000) },
   ]);
-  if (insertError) { console.error('Save companion messages', insertError); return reply({ error: 'Could not save chat messages: ' + insertError.message, code: insertError.code || 'UNKNOWN' }, 500); }
+  if (insertError) { console.error('Save companion messages', insertError); return reply({ error: 'Could not save the chat messages. Please try again.' }, 500); }
   await userDb.from('companion_conversations').update({ updated_at: new Date().toISOString() }).eq('id', conversation.id).eq('user_id', user.id);
   return reply({ conversationId: conversation.id, answer });
  } catch (e) { console.error('study-companion', e); return reply({ error: 'Study companion failed. Check function logs.' }, 500); }

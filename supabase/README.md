@@ -11,6 +11,15 @@ This branch starts backend integration; **it is not a production release**.
 5. Test with **two real Supabase users**. Verify cross-account isolation, profile updates, storage upload/read/delete and room membership access.
 6. Run `npm install`, `npm test`, `npm run build`.
 
+## Applying every migration (fresh database or existing one)
+
+Apply all files in `supabase/migrations/` in filename order, for example with the SQL Editor one file at a time or `supabase db push`. Two files were added after the QA review and are safe to run on a database that was patched by hand:
+
+- `202611170003_schema_reconcile.sql` creates `profiles.display_name`, brings `notifications` to the single shape the app and triggers use (with the unique `event_key`), and creates the private `learning-materials` storage bucket with owner-only policies. Later migrations depend on all three.
+- `202611290002_security_hardening.sql` closes the open RLS findings: friend requests can no longer change sender or receiver, quiz attempts are validated and rate limited, challenge answer keys are no longer readable (questions come from `get_study_challenge_questions()`, and the time limit is enforced when answers are submitted), only friends can be challenged, room owners can moderate, and Knowl messages have a stable order.
+
+Still open: score grading for practice quizzes is client-reported (it is now bounded by the quiz's question count), study rooms have no private/invite mode, and `profiles` is readable by every signed-in user.
+
 ## Known limitations / required follow-up
 
 - Current React hooks still use localStorage/IndexedDB for most data. This migration alone does **not** migrate old browser data or make screens multi-user.

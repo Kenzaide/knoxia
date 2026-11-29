@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useEffect } from 'react';
 import { useUserData } from './storage.js';
 import { deleteFile } from './files.js';
+import { deleteMaterial } from './lib/learningApi.js';
 import { formatDate } from './dates.js';
 
 const KEY = 'knoxia-materials';
@@ -69,8 +70,24 @@ export function useMaterials() {
     return item;
   }, [setItems]);
   const update = useCallback((id, patch) => setItems((a) => a.map((x) => (x.id === id ? { ...x, ...patch } : x))), [setItems]);
-  const remove = useCallback((id) => { deleteFile(id); setItems((a) => a.filter((x) => x.id !== id)); }, [setItems]);
+  // A material that was uploaded has a server row and a stored file (storagePath). Those are deleted first and the
+  // local copy is only dropped when that worked, so a failed delete never looks successful. Sample items are local only.
+  const dropRemote = useCallback(async (id) => {
+    const item = items.find((x) => x.id === id);
+    if (!item?.storagePath) return true;
+    try { await deleteMaterial(id); return true; }
+    catch (e) { errorToast(e, 'Could not delete this material from your account. Please try again.'); return false; }
+  }, [items]);
+  const remove = useCallback(async (id) => {
+    if (!(await dropRemote(id))) return false;
+    deleteFile(id); setItems((a) => a.filter((x) => x.id !== id)); return true;
+  }, [dropRemote, setItems]);
   const updateMany = useCallback((ids, patch) => { const set = new Set(ids); setItems((a) => a.map((x) => (set.has(x.id) ? { ...x, ...patch } : x))); }, [setItems]);
-  const removeMany = useCallback((ids) => { const set = new Set(ids); set.forEach((id) => deleteFile(id)); setItems((a) => a.filter((x) => !set.has(x.id))); }, [setItems]);
+  const removeMany = useCallback(async (ids) => {
+    const results = await Promise.all(ids.map(async (id) => [id, await dropRemote(id)]));
+    const gone = new Set(results.filter(([, ok]) => ok).map(([id]) => id));
+    gone.forEach((id) => deleteFile(id)); setItems((a) => a.filter((x) => !gone.has(x.id)));
+    return { removed: gone.size, failed: ids.length - gone.size };
+  }, [dropRemote, setItems]);
   return useMemo(() => ({ items, add, update, remove, updateMany, removeMany }), [items, add, update, remove, updateMany, removeMany]);
 }

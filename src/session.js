@@ -26,6 +26,8 @@ for (const key of ['knoxia-session', 'knoxia-remember']) {
 const listeners = new Set();
 let current = null;
 let ready = !supabase;
+// The admin role arrives in a second request. Until it has, `role` only means "not known to be admin yet".
+let roleReady = !supabase;
 const notify = () => listeners.forEach(fn => fn());
 const userFrom = session => session?.user ? {
   email: session.user.email || '',
@@ -45,19 +47,20 @@ async function loadAdminRole(user) {
       isAdmin = !error && !!data;
     } catch { isAdmin = false; }
   }
-  if (current?.user?.id === user?.id && (current?.user?.isAdmin === true) !== isAdmin) {
-    current = { user: { ...current.user, isAdmin } };
-    notify();
-  }
+  if (current?.user?.id !== user?.id) return; // signed out or switched account while the request was running
+  const changed = (current.user.isAdmin === true) !== isAdmin;
+  if (changed) current = { user: { ...current.user, isAdmin } };
+  if (changed || !roleReady) { roleReady = true; notify(); }
 }
 function applySession(session) {
   const user = userFrom(session);
   if (!user) {
-    if (current !== null || !ready) { current = null; ready = true; notify(); }
+    if (current !== null || !ready || !roleReady) { current = null; ready = true; roleReady = true; notify(); }
     return;
   }
   if (!current || !sameUser(current.user, user) || !ready) {
     const keepAdmin = current?.user?.id === user.id && current.user.isAdmin === true;
+    if (current?.user?.id !== user.id) roleReady = false;
     current = { user: { ...user, isAdmin: keepAdmin } };
     ready = true;
     notify();
@@ -80,6 +83,7 @@ if (supabase) {
 function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 const getSnapshot = () => current;
 const getReady = () => ready;
+const getRoleReady = () => roleReady;
 export const getSession = () => current;
 export async function login({ email, password }) {
   if (!supabase) throw new Error('Supabase is not configured.');
@@ -100,5 +104,6 @@ export async function logout() {
 export function useAuth() {
   const session = useSyncExternalStore(subscribe, getSnapshot, () => null);
   const authReady = useSyncExternalStore(subscribe, getReady, () => false);
-  return { session, role: session?.user?.isAdmin ? 'admin' : 'student', user: session?.user || null, isAuthenticated: !!session, ready: authReady, login, logout };
+  const authRoleReady = useSyncExternalStore(subscribe, getRoleReady, () => false);
+  return { session, role: session?.user?.isAdmin ? 'admin' : 'student', user: session?.user || null, isAuthenticated: !!session, ready: authReady, roleReady: authRoleReady, login, logout };
 }
