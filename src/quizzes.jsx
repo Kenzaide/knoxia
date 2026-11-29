@@ -175,5 +175,5 @@ export function QuizTake() {
     const attemptId = saveAttempt({ questions: quiz.questions, ans, secs: meta.secs, title: quiz.title, quizId: quiz.quizId }, me);
     nav('/quizzes/attempts/' + attemptId, { replace: true }); // Back should not return to a finished quiz
   };
-  return <><SectionTitle title="Take Quiz" subtitle={quiz.title} /><QuizRunner key={id} qs={qs} label="PRACTICE QUIZ" exitTo={saved ? '/quizzes/create' : '/dashboard'} onFinish={finish} /></>;
+  return <><SectionTitle title="Take Quiz" subtitle={quiz.title} /><QuizRunner key={id} qs={qs} label="PRACTICE QUIZ" exitTo={saved ? '/quizzes/ai' : '/dashboard'} onFinish={finish} /></>;
 }
