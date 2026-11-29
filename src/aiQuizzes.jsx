@@ -65,6 +65,7 @@ export default function AIQuizzes() {
   const isResults = !!id && pathname.includes('/results/');
   const isRetake = !!id && pathname.includes('/retake/');
   const isTaking = !!id && !isResults;
+  const [exitTarget,setExitTarget]=useState(null);
   const questions = useMemo(() => {
     if (!quiz) return [];
     if (!isRetake || !sourceAttempt) return quiz.questions || [];
@@ -106,6 +107,11 @@ export default function AIQuizzes() {
   }, [id, attemptId, quiz, sourceAttempt, isRetake]); // reset on each new session
 
   useEffect(()=>{if(isTaking&&questions.length&&answers.length===questions.length&&!submitted)try{sessionStorage.setItem(draftKey,JSON.stringify({signature:JSON.stringify(questions),answers}))}catch{}},[answers,questions,isTaking,submitted,draftKey]);
+  useEffect(()=>{
+    if(!isTaking||!answered||submitted)return;
+    const guard=e=>{const a=e.target.closest?.('a[href]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target==='_blank')return;const u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===pathname)return;e.preventDefault();e.stopPropagation();setExitTarget(u.pathname+u.search+u.hash);};
+    document.addEventListener('click',guard,true);return()=>document.removeEventListener('click',guard,true);
+  },[isTaking,answered,submitted,pathname]);
   const loadAttempts = async (quizId) => {
     try {
       const data = await api((userId) => read(supabase.from('quiz_attempts').select('id,score,total,created_at').eq('quiz_id', quizId).eq('user_id', userId).order('created_at', { ascending: false }).limit(20)));
@@ -205,7 +211,7 @@ export default function AIQuizzes() {
         </div>
       </article>)}</div>)}
 
-    {isList&&<section className="panel"><div className="head-actions"><h3>Practice quizzes</h3><Link to="/quizzes/create">Create practice quiz</Link><Link to="/quizzes/attempts">History</Link></div>{practice.items?.map(q=><p key={q.id}><Link to={'/quizzes/'+q.id+'/take'}>{q.title}</Link></p>)}</section>}
+    {isList&&<section className="panel"><div className="head-actions"><h3>Practice quizzes</h3><Link to="/quizzes/create">Create practice quiz</Link></div>{practice.items?.map(q=><p key={q.id}><Link to={'/quizzes/'+q.id+'/take'}>{q.title}</Link></p>)}</section>}
     {/* ===== Generator ===== */}
     {isNew && <>
       <form className="panel aiq-form" onSubmit={generate}>
@@ -292,6 +298,7 @@ export default function AIQuizzes() {
         </div>; })}
       </section>
     </>}
+    {exitTarget&&<ConfirmDialog title="Leave this quiz?" body="Your answers are saved in this tab. You can resume later." confirmLabel="Leave quiz" onCancel={()=>setExitTarget(null)} onConfirm={()=>{const target=exitTarget;setExitTarget(null);nav(target)}}/>}
     {toDelete && <ConfirmDialog icon={Trash2} title={`Delete "${toDelete.title}"?`} body="This removes the quiz and all of its saved attempts. This can't be undone." confirmLabel="Delete" onCancel={() => setToDelete(null)} onConfirm={removeQuiz} />}
   </div>;
 }
