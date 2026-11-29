@@ -6,6 +6,7 @@ import {supabase} from './lib/supabase.js';
 import {useAuth} from './session.js';
 import {LEGAL, LEGAL_VERSION} from './auth.jsx';
 import {isValidEmail, normalizeEmail, EMAIL_HELP} from './emailRules.js';
+import { FloatingElements } from './floatingElements.jsx';
 import {ThemeToggle} from './theme.jsx';
 const PASSWORD_RULES = [
  ['At least 8 characters', p => p.length >= 8],
@@ -19,7 +20,7 @@ function PasswordChecklist({password}) {
  const passed=PASSWORD_RULES.filter(([,test])=>test(password)).length;
  return <div className="pw-rules" aria-live="polite"><div className="pw-head"><b>Password requirements</b><small>{!password?'':passed<4?'Weak':passed===4?'Good':'Strong'}</small></div><div className="pw-meter"><span style={{width:(password?passed/5*100:0)+'%',background:passed<4?'#E0455A':passed===4?'#F5B942':'#16A37F'}}/></div><ul>{PASSWORD_RULES.map(([label,test])=><li key={label} className={test(password)?'ok':''}>{test(password)?'✓':'○'} {label}</li>)}</ul></div>;
 }
-function Wrap({title,subtitle,children,wide=false}) { return <div className={`auth-screen knoxia-auth-screen${wide ? " auth-screen-register" : ""}`}><header className="knoxia-auth-header"><Link to="/" className="brand knoxia-auth-brand"><img src="/logo.png" alt="KNOXIA mascot" width="40" height="40" /><span>KNOXIA</span></Link><ThemeToggle className="knoxia-auth-theme"/></header><main className="knoxia-auth-main"><div className={`auth-card knoxia-auth-card${wide ? " auth-card-register" : ""}`}><h1>{title}</h1><p>{subtitle}</p>{children}</div></main><footer className="knoxia-auth-footer">© 2026 KNOXIA · Learn smarter. Grow together.</footer></div>; }
+function Wrap({title,subtitle,children,wide=false}) { return <div className={`auth-screen knoxia-auth-screen${wide ? " auth-screen-register" : ""}`}><FloatingElements variant="auth"/><header className="knoxia-auth-header"><Link to="/" className="brand knoxia-auth-brand"><img src="/logo.png" alt="KNOXIA mascot" width="40" height="40" /><span>KNOXIA</span></Link><ThemeToggle className="knoxia-auth-theme"/></header><main className="knoxia-auth-main"><div className={`auth-card knoxia-auth-card${wide ? " auth-card-register" : ""}`}><h1>{title}</h1><p>{subtitle}</p>{children}</div></main><footer className="knoxia-auth-footer">© 2026 KNOXIA · Learn smarter. Grow together.</footer></div>; }
 function PasswordInput({label,value,onChange,autoComplete='new-password'}){const [show,setShow]=useState(false);return <label className="afield"><span className="field-label">{label}</span><span style={{position:'relative',display:'block'}}><input className="field" style={{width:'100%',paddingRight:48}} type={show?'text':'password'} required value={value} onChange={onChange} autoComplete={autoComplete} placeholder={label}/><button type="button" aria-label={show?'Hide password':'Show password'} aria-pressed={show} onClick={()=>setShow(v=>!v)} style={{position:'absolute',right:12,top:'50%',transform:'translateY(-50%)',background:'transparent',border:0,color:'inherit',cursor:'pointer'}}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>}
 function ErrorText({value}) { return value ? <div className="notice error" role="alert">{value}</div> : null; }
 export function LoginSupabase() {

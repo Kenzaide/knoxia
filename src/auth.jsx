@@ -10,11 +10,12 @@ import { logEvent } from './data.js';
 import { useAuth, REMEMBER_DAYS } from './session.js';
 import { registerAccount, authenticate, verifyAccount, useProfile, ALLOW_DEMO_LOGIN, YEARS, USERNAME_RE, USERNAME_HELP } from './accounts.js';
 import { fileToAvatar, AVATAR_ACCEPT } from './avatar.js';
+import { FloatingElements } from './floatingElements.jsx';
 
 const store = { get: k => tab.getRaw(k) || '', set: (k, v) => { tab.setRaw(k, v); } };
 
 function Shell({ children, wide }) {
-  return <div className={`auth-screen ${wide ? 'auth-long' : ''}`}><div className="auth-brand"><Link to="/" className="brand"><img className="brand-logo" src="/logo.png" alt="" width="36" height="36" /><span>KNOXIA</span></Link></div><ThemeToggle className="auth-theme" />{children}<div className="auth-footer">© 2026 KNOXIA. Learn smarter. Grow together.</div></div>;
+  return <div className={`auth-screen ${wide ? 'auth-long' : ''}`}><FloatingElements variant="auth" /><div className="auth-brand"><Link to="/" className="brand"><img className="brand-logo" src="/logo.png" alt="" width="36" height="36" /><span>KNOXIA</span></Link></div><ThemeToggle className="auth-theme" />{children}<div className="auth-footer">© 2026 KNOXIA. Learn smarter. Grow together.</div></div>;
 }
 const Card = ({ icon: I, title, sub, wide, children }) => <div className={`auth-card ${wide ? 'wide' : ''}`}><div className="auth-icon"><I size={24} /></div><h1>{title}</h1><p>{sub}</p>{children}</div>;
 const Submit = ({ busy, children }) => <button type="submit" disabled={busy} className="btn primary">{busy ? <i className="spin" aria-hidden="true" /> : null}<span>{children}</span></button>;
