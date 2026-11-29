@@ -227,7 +227,7 @@ function NotificationBell() {
   </div>;
 }
 function Topbar({admin=false,menuOpen=false,onMenu}) {
-  return <header className="topbar"><div className="top-left"><button type="button" className="menu-btn" aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="app-sidebar" onClick={onMenu}><Menu size={20}/></button><TopSearch admin={admin}/></div><div className="top-actions"><Clock/><NotificationBell/></div></header>;
+  return <header className="topbar"><div className="top-left"><button type="button" className="menu-btn" aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="app-sidebar" onClick={onMenu}><Menu size={20}/></button><TopSearch admin={admin}/></div><div className="top-actions"><Clock/><ThemeToggle/><NotificationBell/></div></header>;
 }
 function Shell({children,admin=false}) {
  const [attemptsForSync]=useAttempts();
