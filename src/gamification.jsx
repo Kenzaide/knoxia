@@ -45,7 +45,7 @@ export function Achievements() {
         <div className={`stat-icon ${a.earned ? 'orange' : ''}`} style={{ margin: '0 auto 10px' }}>{a.earned ? <I size={18} /> : <Lock size={18} />}</div>
         <h3>{a.name}</h3><p>{a.desc}</p>
         {a.earned ? <span className="friend-status">Earned{a.at ? ` · ${fmtDate(a.at)}` : ''}</span>
-          : a.soon ? <span className="friend-status muted">Coming soon with Quiz Challenges</span>
+          : a.soon ? <span className="friend-status muted">Coming soon with Challenges</span>
           : <><div className="progress-track" role="progressbar" aria-label={`${a.name} progress`} aria-valuemin={0} aria-valuemax={a.target} aria-valuenow={a.current}><span style={{ width: `${a.pct}%` }} /></div><small className="muted-sm">{a.current} of {a.target}</small></>}
       </div>; })}</div>
     </section>)}

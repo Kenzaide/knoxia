@@ -121,7 +121,7 @@ export function LiveChallenges(){
   const {error:saveError}=await supabase.from('study_challenges_live').insert({creator_id:user.id,opponent_id:opponent,title:title.trim(),question_set:generated.questions,difficulty,time_limit_minutes:limit});
   if(saveError)throw saveError;refresh();
  }catch(err){setError(err.message||'Challenge creation failed.')}finally{setGenerating(false)}}
- return <><div className="section-title"><div><h2>Friend Challenges</h2><p>Challenge a friend using AI questions generated from your uploaded study material.</p></div></div>
+ return <><div className="section-title"><div><h2>Challenges</h2><p>Challenge a friend using AI questions generated from your uploaded study material.</p></div></div>
  <form className="panel form-panel" onSubmit={create}><h3>Challenge a friend</h3>
  <input className="field" value={title} maxLength={100} minLength={3} onChange={e=>setTitle(e.target.value)} required/>
  <label className="field-label" htmlFor="challenge-material">Study material</label><Select id="challenge-material" value={materialId} onChange={e=>setMaterialId(e.target.value)} required><option value="">Choose an uploaded material</option>{materials.map(m=><option key={m.id} value={m.id}>{m.title||m.name||'Untitled material'}</option>)}</Select>

@@ -45,7 +45,7 @@ export default function StudyProgress() {
   const confirmReset = () => { pr.log.reset(); setReset(false); logEvent('Study progress log reset'); toast('Study log reset'); };
 
   return <>
-    <SectionTitle title="Study Progress" subtitle="Track your reviewers, flashcards, quizzes and study activity in one place."
+    <SectionTitle title="Progress" subtitle="Track your reviewers, flashcards, quizzes and study activity in one place."
       action={<Button variant="outline" icon={RotateCcw} onClick={() => setReset(true)}>Reset study log</Button>} />
 
     <div className="stats-grid">

@@ -99,7 +99,7 @@ export default function AIStudyCompanion() {
   finally { setBusy(false); }
  };
  return <>
-  <h2 style={{marginBottom:4}}>Knowl, your Study Companion</h2>
+  <h2 style={{marginBottom:4}}>Ask Knowl</h2>
   <p className="muted" style={{marginBottom:20}}>Your personal learning assistant, ready when you are.</p>
   {error && <div className="notice error" role="alert">{error}</div>}
   <div className="chat-layout">

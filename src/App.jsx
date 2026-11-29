@@ -68,39 +68,39 @@ const navGroups = [
   { label: 'AI learning tools', items: [
     ['AI Reviewer','/reviewers/create',Sparkles],
     ['My Reviewers','/reviewers',Bookmark,['/reviewers'],['/reviewers/create']],
-    ['Study Companion','/study-companion',BrainCircuit],
+    ['Ask Knowl','/study-companion',BrainCircuit],
     ['Flashcards','/flashcards',Layers],
     ['Quizzes','/quizzes/ai',BookOpen,['/quizzes']],
   ]},
   { label: 'Social learning', items: [
-    ['Study Community','/study-community',MessageSquare,['/study-community','/study-rooms','/feed']],
+    ['Community','/study-community',MessageSquare,['/study-community','/study-rooms','/feed']],
     ['Friends','/friends',Users],
     ['Challenges','/challenges',Swords],
     ['Missions','/missions',Target],
   ]},
   { label: 'Your progress', items: [
-    ['Study Progress','/progress',TrendingUp],
-    ['Study Hub','/study-hub',CalendarDays,['/study-hub','/study-calendar','/study-planner','/streaks']],
+    ['Progress','/progress',TrendingUp],
+    ['Planner','/study-hub',CalendarDays,['/study-hub','/study-calendar','/study-planner','/streaks']],
     ['Leaderboards','/leaderboards',Trophy],
     ['Achievements','/achievements',Medal],
     ['Analytics','/analytics',ChartNoAxesCombined],
   ]},
 ];
 const adminNav = [
-  ['Admin Dashboard','/admin/dashboard',LayoutDashboard],
-  ['User Management','/admin/users',Users],
-  ['Content Moderation','/admin/moderation',ShieldCheck],
-  ['Activity Logs','/admin/logs',ClipboardList],
-  ['Platform Analytics','/admin/analytics',ChartNoAxesCombined],
+  ['Platform overview','/admin/dashboard',LayoutDashboard],
+  ['User management','/admin/users',Users],
+  ['Content moderation','/admin/moderation',ShieldCheck],
+  ['Reports & audit logs','/admin/logs',ClipboardList],
+  ['Platform analytics','/admin/analytics',ChartNoAxesCombined],
 ];
 const titleMap = {
-  '/study-community':'Study Community','/study-hub':'Study Hub',
+  '/study-community':'Community','/study-hub':'Planner',
   '/dashboard':'Dashboard','/materials':'My Materials','/materials/upload':'Upload Materials',
-  '/reviewers':'My Reviewers','/reviewers/create':'Create AI Reviewer','/study-companion':'Knowl, your Study Companion',
+  '/reviewers':'My Reviewers','/reviewers/create':'Create AI Reviewer','/study-companion':'Ask Knowl',
   '/flashcards':'Flashcard Library','/quizzes/create':'Create Quiz','/quizzes/ai':'AI Quizzes','/quizzes/ai/new':'Generate an AI quiz','/quizzes/attempts':'Quiz History','/feed':'Learning Feed',
-  '/friends':'Friends','/study-rooms':'Study Rooms','/challenges':'Friend Challenges','/challenges/leaderboard':'Challenge leaderboard',
-  '/progress':'Study Progress','/leaderboards':'Leaderboards','/achievements':'Achievements & Badges','/analytics':'Learning Analytics',
-  '/missions':'Challenges & Missions','/streaks':'Study Streaks',
+  '/friends':'Friends','/study-rooms':'Study Rooms','/challenges':'Challenges','/challenges/leaderboard':'Challenge leaderboard',
+  '/progress':'Progress','/leaderboards':'Leaderboards','/achievements':'Achievements & Badges','/analytics':'Learning Analytics',
+  '/missions':'Missions','/streaks':'Study Streaks',
   '/study-planner':'Study Planner','/study-calendar':'Study Calendar','/settings':'Settings','/notifications':'Notifications',
   '/admin/dashboard':'Platform overview','/admin/users':'User management','/admin/moderation':'Content moderation',
   '/admin/logs':'Reports & audit logs','/admin/analytics':'Platform analytics'
@@ -124,25 +124,61 @@ function NavigationGroup({group,close,requests}) {
   const toggle=()=>{const next=!open;setOpen(next);try{localStorage.setItem(storageKey,String(next))}catch{}};
   return <div className="nav-group"><button type="button" className="nav-group-toggle" aria-expanded={open} onClick={toggle}>{group.label}<ChevronDown size={15}/></button><div className={'nav-group-collapse'+(open?' expanded':'')} aria-hidden={!open} ref={el=>{if(el)el.inert=!open}}><div>{group.items.map(([name,path,Icon,match,not])=><SideLink key={path} to={path} match={match} not={not} Icon={Icon} name={name} close={close} badge={path==='/friends'?requests:0}/>)}</div></div></div>;
 }
-function Sidebar({admin=false,close}) {
-  const [confirming,setConfirming]=useState(false); const [accountOpen,setAccountOpen]=useState(()=>{try{return localStorage.getItem('knoxia-nav-group:Account')!=='false'}catch{return true}}); const {pathname}=useLocation(); useEffect(()=>{if(pathname==='/settings')setAccountOpen(true)},[pathname]); const nav=useNavigate(); const {logout,role}=useAuth(); const me=useProfile(); const requests=useIncomingCount();
+function useMedia(query) {
+  const [match,setMatch]=useState(()=>typeof window!=='undefined'&&!!window.matchMedia&&window.matchMedia(query).matches);
+  useEffect(()=>{ if(!window.matchMedia)return; const mq=window.matchMedia(query); const f=()=>setMatch(mq.matches); f(); mq.addEventListener('change',f); return()=>mq.removeEventListener('change',f); },[query]);
+  return match;
+}
+// The profile card at the bottom of the sidebar: the card itself links to the profile, the three dots open the account menu.
+function AccountMenu({admin,me,close,onLogout}) {
+  const [open,setOpen]=useState(false); const wrap=useRef(null); const btn=useRef(null); const menu=useRef(null); const {pathname}=useLocation();
+  useEffect(()=>{setOpen(false)},[pathname]);
+  const items=()=>[...(menu.current?.querySelectorAll('[role="menuitem"]')||[])];
+  useEffect(()=>{
+    if(!open)return;
+    items()[0]?.focus();
+    const away=e=>{ if(wrap.current&&!wrap.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown',away); return()=>document.removeEventListener('mousedown',away);
+  },[open]);
+  const onKey=e=>{
+    const list=items(); const at=list.indexOf(document.activeElement);
+    if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); setOpen(false); btn.current&&btn.current.focus(); }
+    else if(e.key==='Tab'){ setOpen(false); }
+    else if(e.key==='ArrowDown'){ e.preventDefault(); list[(at+1)%list.length]?.focus(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); list[(at-1+list.length)%list.length]?.focus(); }
+    else if(e.key==='Home'){ e.preventDefault(); list[0]?.focus(); }
+    else if(e.key==='End'){ e.preventDefault(); list[list.length-1]?.focus(); }
+  };
+  const pick=()=>{setOpen(false); close&&close();};
+  const text=admin?<div className="side-user-text"><b>Admin User</b><small>Administrator</small></div>:<div className="side-user-text"><b>{me.displayName}</b><small>{me.academic||`@${me.username}`}</small></div>;
+  return <div className="side-user" ref={wrap}>
+    {admin?<div className="side-user-link"><Avatar initials="AD" online/>{text}</div>
+    :<NavLink viewTransition to="/profile" onClick={close} className={({isActive})=>`side-user-link${isActive?' active':''}`} aria-label={`View your profile, ${me.displayName}`}><UserAvatar online/>{text}</NavLink>}
+    <button ref={btn} type="button" className="side-user-more" aria-label="Account menu" aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu" onClick={()=>setOpen(o=>!o)}><MoreHorizontal size={18}/></button>
+    {open&&<div id="account-menu" ref={menu} className="side-user-menu" role="menu" aria-label="Account" onKeyDown={onKey}>
+      {!admin&&<Link role="menuitem" to="/profile" onClick={pick}><CircleUserRound size={17}/>View profile</Link>}
+      <Link role="menuitem" to="/settings" onClick={pick}><Settings size={17}/>Settings</Link>
+      <div role="separator" className="menu-sep"/>
+      <button role="menuitem" type="button" className="danger" onClick={()=>{setOpen(false);onLogout()}}><LogOut size={17}/>Log out</button>
+    </div>}
+  </div>;
+}
+// One sidebar for every screen size: pinned on desktop, a slide-in drawer on phones (see polish.css).
+function Sidebar({admin=false,close,drawerOpen=false,isMobile=false}) {
+  const [confirming,setConfirming]=useState(false); const nav=useNavigate(); const {logout,role}=useAuth(); const me=useProfile(); const requests=useIncomingCount();
   // Navigate and clear the session in the same event so the login page shows the "logged out" notice, not a redirect.
   const signOut=()=>{close&&close(); nav('/login',{replace:true,state:{notice:'logged-out'}}); logout()};
-  return <aside className="sidebar">
+  return <aside id="app-sidebar" className={`sidebar${drawerOpen?' show':''}`} aria-label="Sidebar" ref={el=>{if(el)el.inert=isMobile&&!drawerOpen}}>
     <div className="sidebar-top"><Link to={admin?"/admin/dashboard":"/dashboard"} onClick={close} aria-label="KNOXIA dashboard"><Logo/></Link><button type="button" className="mobile-close" aria-label="Close navigation menu" onClick={close}><X size={18}/></button></div>
-    
-    <nav className="side-nav">
+    <nav className="side-nav" aria-label="Main">
       {!admin ? navGroups.map(group=><NavigationGroup key={group.label} group={group} close={close} requests={requests}/>) :
       <div className="nav-group"><label>Administration</label>{adminNav.map(([name,path,Icon])=><SideLink key={path} to={path} Icon={Icon} name={name} close={close}/>)}</div>}
     </nav>
     <div className="sidebar-bottom">
-      
-      {!admin && role === 'admin' && <SideLink to="/admin/dashboard" Icon={ShieldCheck} name="Admin Dashboard" close={close}/>}
-      {admin && <SideLink to="/dashboard" Icon={LayoutDashboard} name="Student View" close={close}/>}
-      <button type="button" className="nav-group-toggle" aria-expanded={accountOpen} onClick={()=>{const next=!accountOpen;setAccountOpen(next);try{localStorage.setItem("knoxia-nav-group:Account",String(next))}catch{}}}>Account<ChevronDown size={15}/></button><div className={"nav-group-collapse"+(accountOpen?" expanded":"")} ref={el=>{if(el)el.inert=!accountOpen}} aria-hidden={!accountOpen}><div><SideLink to="/settings" Icon={Settings} name="Settings" close={close}/><button type="button" className="nav-link logout" onClick={()=>setConfirming(true)}><LogOut size={18}/><span>Log out</span></button></div></div>
+      {!admin && role === 'admin' && <SideLink to="/admin/dashboard" Icon={ShieldCheck} name="Admin area" close={close}/>}
+      {admin && <SideLink to="/dashboard" Icon={LayoutDashboard} name="Student view" close={close}/>}
+      <AccountMenu admin={admin} me={me} close={close} onLogout={()=>setConfirming(true)}/>
       {confirming&&<ConfirmDialog title="Log out of KNOXIA?" body="You will need to sign in again to continue studying." confirmLabel="Log out" onConfirm={()=>{setConfirming(false);signOut()}} onCancel={()=>setConfirming(false)}/>}
-      {admin?<div className="side-user"><Avatar initials="AD" online/><div><b>Admin User</b><small>Administrator</small></div><MoreHorizontal size={18}/></div>
-      :<NavLink viewTransition to="/profile" onClick={close} className={({isActive})=>`side-user${isActive?' active':''}`} aria-label="View your profile"><UserAvatar online/><div><b>{me.displayName}</b><small>{me.academic||`@${me.username}`}</small></div><MoreHorizontal size={18}/></NavLink>}
     </div>
   </aside>;
 }
@@ -189,16 +225,20 @@ function NotificationBell() {
   </div>;
 }
 function Topbar({admin=false,menuOpen=false,onMenu}) {
-  return <header className="topbar"><div className="top-left"><button type="button" className="menu-btn" aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="mobile-sidebar" onClick={onMenu}><Menu size={20}/></button><TopSearch admin={admin}/></div><div className="top-actions"><Clock/><ThemeToggle/><NotificationBell/><div className="top-divider"/>{admin?<Avatar initials="AD" size="sm"/>:<NavLink viewTransition to="/profile" className="top-avatar" aria-label="View your profile"><UserAvatar size="sm"/></NavLink>}</div></header>;
+  return <header className="topbar"><div className="top-left"><button type="button" className="menu-btn" aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="app-sidebar" onClick={onMenu}><Menu size={20}/></button><TopSearch admin={admin}/></div><div className="top-actions"><Clock/><ThemeToggle/><NotificationBell/><div className="top-divider"/>{admin?<Avatar initials="AD" size="sm"/>:<NavLink viewTransition to="/profile" className="top-avatar" aria-label="View your profile"><UserAvatar size="sm"/></NavLink>}</div></header>;
 }
-function Shell({children,admin=false,title}) {
+function Shell({children,admin=false}) {
   const {user}=useAuth();
   useGamificationSync(); // announces new badges and level-ups (Patches 23 and 24)
-  const [open,setOpen]=useState(false); const {pathname}=useLocation();
+  const [open,setOpen]=useState(false); const {pathname}=useLocation(); const isMobile=useMedia('(max-width: 760px)'); const wasOpen=useRef(false);
   useEffect(()=>{setOpen(false)},[pathname]);
+  useEffect(()=>{if(!isMobile)setOpen(false)},[isMobile]);
   useEffect(()=>{ if(!open)return; const k=e=>{if(e.key==='Escape')setOpen(false)}; document.addEventListener('keydown',k); return()=>document.removeEventListener('keydown',k); },[open]);
-  return <div className="app-shell"><Sidebar admin={admin} close={()=>setOpen(false)}/>{open&&<div className="mobile-shade" onClick={()=>setOpen(false)}/>}<div id="mobile-sidebar" ref={el=>{if(el)el.inert=!open}} className={`mobile-sidebar ${open?'show':''}`}><Sidebar admin={admin} close={()=>setOpen(false)}/></div><main className="main-area"><Topbar admin={admin} menuOpen={open} onMenu={()=>setOpen(true)}/><GlobalFocusProvider key={user?.id || 'guest'}><div className="page-content" tabIndex={-1}>{children}</div><Toaster/></GlobalFocusProvider></main></div>;
+  // Move focus into the drawer when it opens and back to the menu button when it closes.
+  useEffect(()=>{ if(open){ wasOpen.current=true; document.querySelector('#app-sidebar .mobile-close')?.focus(); } else if(wasOpen.current){ wasOpen.current=false; document.querySelector('.menu-btn')?.focus(); } },[open]);
+  return <div className="app-shell"><Sidebar admin={admin} close={()=>setOpen(false)} drawerOpen={open} isMobile={isMobile}/>{open&&<div className="mobile-shade" onClick={()=>setOpen(false)}/>}<main className="main-area"><Topbar admin={admin} menuOpen={open} onMenu={()=>setOpen(true)}/><GlobalFocusProvider key={user?.id || 'guest'}><div className="page-content" tabIndex={-1}>{children}</div><Toaster/></GlobalFocusProvider></main></div>;
 }
+
 
 const TIPS=[
   'Quiz yourself before rereading. Recalling beats reviewing.',
@@ -316,10 +356,10 @@ function Companion() { const go=useGo();
  const timer=useRef(null); useEffect(()=>()=>clearTimeout(timer.current),[]);
  const send=()=>{if(!text.trim()||thinking)return;setMessages(m=>[...m,{role:'user',text}]);setText('');setThinking(true);setPose('think');
   timer.current=setTimeout(()=>{setMessages(m=>[...m,{role:'assistant',text:'That’s a great question! This is a preview of Knowl. Connect an AI API and your uploaded study materials to receive grounded explanations and source references.'}]);setThinking(false);setPose('happy');},900);};
- return <><SectionTitle title="Knowl, your Study Companion" subtitle="Your personal learning assistant, ready when you are."/><div className="chat-layout"><div className="chat-main panel"><div className="chat-header"><KnowlAvatar pose={pose} size={40}/><div><b>Knowl · KNOXIA Companion</b><small><i/> {thinking?'Thinking…':'Ready to help'}</small></div><button className="plain-icon" aria-label="More options"><MoreHorizontal/></button></div><div className="chat-messages" aria-live="polite">{messages.map((m,i)=><div className={`message ${m.role}`} key={i}>{m.role==='assistant'&&<KnowlAvatar pose="default" size={30} className="mini"/>}<div className="bubble">{m.text}</div></div>)}{thinking&&<div className="message assistant"><KnowlAvatar pose="think" size={30} className="mini"/><div className="bubble typing" aria-label="Knowl is thinking"><i/><i/><i/></div></div>}</div><div className="suggestions"><button onClick={()=>setText('Explain supervised learning in simple terms')}>Explain a concept</button><button onClick={()=>setText('Give me an example of a finite automaton')}>Give me an example</button><button onClick={()=>setText('Create a quick practice question')}>Test my knowledge</button></div><div className="chat-input"><button className="plain-icon" aria-label="Attach file"><Paperclip size={18}/></button><input placeholder="Ask Knowl anything about your lessons..." value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()}/><button className="send-btn" onClick={send} aria-label="Send"><Send size={18}/></button></div></div><div className="panel chat-context"><div className="companion-knowl"><Knowl pose={pose} label="Knowl the owl. Click to make Knowl hop."/></div><h3>Study context</h3><p>Choose the materials Knowl should use.</p><div className="context-file"><FileText size={18}/><span>Introduction to Machine Learning</span><CheckCircle2 size={16}/></div><div className="context-file"><FileText size={18}/><span>Automata Theory — Module 03</span><CheckCircle2 size={16}/></div><Button variant="soft" icon={Plus} onClick={()=>go('/materials')}>Manage materials</Button><div className="grounding-note"><ShieldCheck size={16}/><span>Answers can be grounded in selected materials when AI integration is enabled.</span></div></div></div></>; }
+ return <><SectionTitle title="Ask Knowl" subtitle="Your personal learning assistant, ready when you are."/><div className="chat-layout"><div className="chat-main panel"><div className="chat-header"><KnowlAvatar pose={pose} size={40}/><div><b>Knowl · KNOXIA Companion</b><small><i/> {thinking?'Thinking…':'Ready to help'}</small></div><button className="plain-icon" aria-label="More options"><MoreHorizontal/></button></div><div className="chat-messages" aria-live="polite">{messages.map((m,i)=><div className={`message ${m.role}`} key={i}>{m.role==='assistant'&&<KnowlAvatar pose="default" size={30} className="mini"/>}<div className="bubble">{m.text}</div></div>)}{thinking&&<div className="message assistant"><KnowlAvatar pose="think" size={30} className="mini"/><div className="bubble typing" aria-label="Knowl is thinking"><i/><i/><i/></div></div>}</div><div className="suggestions"><button onClick={()=>setText('Explain supervised learning in simple terms')}>Explain a concept</button><button onClick={()=>setText('Give me an example of a finite automaton')}>Give me an example</button><button onClick={()=>setText('Create a quick practice question')}>Test my knowledge</button></div><div className="chat-input"><button className="plain-icon" aria-label="Attach file"><Paperclip size={18}/></button><input placeholder="Ask Knowl anything about your lessons..." value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()}/><button className="send-btn" onClick={send} aria-label="Send"><Send size={18}/></button></div></div><div className="panel chat-context"><div className="companion-knowl"><Knowl pose={pose} label="Knowl the owl. Click to make Knowl hop."/></div><h3>Study context</h3><p>Choose the materials Knowl should use.</p><div className="context-file"><FileText size={18}/><span>Introduction to Machine Learning</span><CheckCircle2 size={16}/></div><div className="context-file"><FileText size={18}/><span>Automata Theory — Module 03</span><CheckCircle2 size={16}/></div><Button variant="soft" icon={Plus} onClick={()=>go('/materials')}>Manage materials</Button><div className="grounding-note"><ShieldCheck size={16}/><span>Answers can be grounded in selected materials when AI integration is enabled.</span></div></div></div></>; }
 function GenericPage({title}) { const data={
  'Study Rooms':['Study together, stay focused.','Create a virtual space for focused study sessions.','Create a room','Machine Learning Review','Automata Theory Study Group','Finals Preparation Room'],
- 'Quiz Challenges':['A little friendly competition goes a long way.','Challenge friends and test your knowledge.','Create challenge','Machine Learning Face-off','Automata Speed Round','Cybersecurity Challenge'],
+ 'Challenges':['A little friendly competition goes a long way.','Challenge friends and test your knowledge.','Create challenge','Machine Learning Face-off','Automata Speed Round','Cybersecurity Challenge'],
  'Leaderboards':['Celebrate progress, not just scores.','See how your learning journey compares with others.','This week','Kenneth Punla','Mika Santos','Alex Rivera'],
  'Achievements & Badges':['Every milestone deserves recognition.','Collect badges as you build better learning habits.','Your collection','7-Day Streak','Quiz Master','Early Bird'],
  'Learning Analytics':['Understand your progress at a glance.','Use your learning data to make your next study session count.','Export report','Quiz performance','Study activity','Topic mastery'],
@@ -395,8 +435,8 @@ function NotFound() { const go=useGo(); return <div className="not-found"><Logo/
 
 const publicTitles = {'/':'Learn smarter. Grow together.','/login':'Log in','/register':'Create account','/forgot-password':'Forgot password','/reset-password':'Reset password','/verify-email':'Verify your email','/welcome':'Welcome','/terms':'Terms and Conditions','/privacy':'Privacy Policy','/onboarding':'Set up your space'};
 function pageTitle(path) {
-  if(path==='/study-community')return 'Study Community';
-  if(path==='/study-hub')return 'Study Hub';
+  if(path==='/study-community')return 'Community';
+  if(path==='/study-hub')return 'Planner';
   if (titleMap[path]) return titleMap[path];
   if (path.startsWith('/materials/')) return 'Material Details';
   if (path.startsWith('/profile')) return 'Profile';
@@ -405,7 +445,7 @@ function pageTitle(path) {
   if (path.startsWith('/quizzes/ai/')) return path.includes('/results/') ? 'AI Quiz Results' : path.includes('/retake/') ? 'Retake missed questions' : 'AI Quiz Session';
   if (path.startsWith('/quizzes/')) return path.endsWith('/missed') ? 'Retake Missed Questions' : path.includes('/attempts/') ? 'Quiz Results / Review' : path.endsWith('/edit') ? 'Edit quiz' : 'Take Quiz';
   if (path.startsWith('/study-rooms/')) return path.includes('/quiz/') ? 'Group Quiz' : 'Study Room Details';
-  if (path.startsWith('/challenges/')) return 'Friend Challenge';
+  if (path.startsWith('/challenges/')) return 'Challenge';
   return 'KNOXIA';
 }
 
@@ -450,7 +490,7 @@ function HubSummary(){
 function NestedBack(){
  const {pathname:p}=useLocation();
  if(p==='/quizzes/ai'||p.startsWith('/quizzes/ai/'))return null;
- const rules=[[/^\/materials\//,'/materials','My Materials'],[/^\/reviewers\//,'/reviewers','My Reviewers'],[/^\/flashcards\//,'/flashcards','Flashcards'],[/^\/quizzes\/attempts\//,'/quizzes/attempts','Quiz History'],[/^\/quizzes\/(?!ai$|attempts$)/,'/quizzes/ai','Quizzes'],[/^\/study-rooms\//,'/study-community?tab=rooms','Study Community'],[/^\/challenges\//,'/challenges','Challenges']];
+ const rules=[[/^\/materials\//,'/materials','My Materials'],[/^\/reviewers\//,'/reviewers','My Reviewers'],[/^\/flashcards\//,'/flashcards','Flashcards'],[/^\/quizzes\/attempts\//,'/quizzes/attempts','Quiz History'],[/^\/quizzes\/(?!ai$|attempts$)/,'/quizzes/ai','Quizzes'],[/^\/study-rooms\//,'/study-community?tab=rooms','Community'],[/^\/challenges\//,'/challenges','Challenges']];
  const match=rules.find(([pattern])=>pattern.test(p));if(!match)return null;
  if(p.endsWith('/study')&&p.startsWith('/flashcards/'))return <Link className="patch52-back" to={p.slice(0,-6)}>← Back to deck</Link>;
  if(p.includes('/study-rooms/')&&p.includes('/quiz/'))return <Link className="patch52-back" to={p.split('/quiz/')[0]}>← Back to room</Link>;
@@ -460,11 +500,11 @@ function UnifiedStudyPage({hub=false}) {
  const [params,setParams]=useSearchParams();
  // Each tab owns the page subtitle, so panes below never repeat their own heading.
  const tabs=hub
-  ?[['planner','Planner',ClipboardList,ProductivityPlanner,'Organize study sessions and deadlines in one place.'],['calendar','Calendar',CalendarDays,StudyCalendar,'See your sessions and deadlines laid out by date.'],['streaks','Streaks',Flame,StreakPage,'Make learning a habit, one day at a time.']]
+  ?[['planner','Tasks',ClipboardList,ProductivityPlanner,'Organize study sessions and deadlines in one place.'],['calendar','Calendar',CalendarDays,StudyCalendar,'See your sessions and deadlines laid out by date.'],['streaks','Streaks',Flame,StreakPage,'Make learning a habit, one day at a time.']]
   :[['feed','Learning Feed',MessageSquare,Feed,'See what your learning community is up to.'],['rooms','Study Rooms',UsersRound,LiveStudyRooms,'Study together in shared rooms with chat and a focus timer.']];
  const selected=tabs.find(t=>t[0]===params.get('tab'))||tabs[0];
  const Content=selected[3];
- const label=hub?'Study Hub':'Study Community';
+ const label=hub?'Planner':'Community';
  return <><SectionTitle title={label} subtitle={selected[4]}/>
   {hub&&<HubSummary/>}
   <nav className="hub-tabs segmented" aria-label={label+' sections'}>{tabs.map(([id,name,Icon])=><button type="button" key={id} className={selected[0]===id?'selected':''} aria-pressed={selected[0]===id} onClick={()=>setParams(p=>{const next=new URLSearchParams(p);next.set('tab',id);return next},{replace:true})}><Icon size={16}/>{name}</button>)}</nav>
@@ -488,8 +528,7 @@ function AppRoutes() {
  if(path==='/onboarding') return <Onboarding/>;
  if(!isAuthenticated) return <Navigate to="/login" replace/>; // safety net: never render the app shell without a session
  const admin=path.startsWith('/admin');
- const title=pageTitle(path);
- return <Shell admin={admin} title={title}><div className="page-fade" key={path}><NestedBack/><Routes>
+ return <Shell admin={admin}><div className="page-fade" key={path}><NestedBack/><Routes>
    <Route path="/study-community" element={<UnifiedStudyPage/>}/><Route path="/study-hub" element={<UnifiedStudyPage hub/>}/><Route path="/dashboard" element={<Dashboard/>}/><Route path="/materials" element={<MaterialLibrary/>}/><Route path="/materials/upload" element={<UploadPage/>}/><Route path="/materials/:id" element={<MaterialDetail/>}/>
    <Route path="/reviewers" element={<ReviewerLibrary/>}/><Route path="/reviewers/create" element={<CreateReviewer/>}/><Route path="/reviewers/:id" element={<ReviewerEditor/>}/><Route path="/study-companion" element={<AIStudyCompanion/>}/><Route path="/flashcards" element={<FlashcardLibrary/>}/><Route path="/flashcards/:id" element={<DeckEditor/>}/><Route path="/flashcards/:id/study" element={<FlashStudy/>}/><Route path="/quizzes/create" element={<QuizCreate/>}/><Route path="/quizzes/ai" element={<AIQuizzes/>}/><Route path="/quizzes/ai/new" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/results/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/ai/:id/retake/:attemptId" element={<AIQuizzes/>}/><Route path="/quizzes/:id/edit" element={<QuizEditor/>}/><Route path="/quizzes/:id/take" element={<QuizTake/>}/><Route path="/quizzes/attempts" element={<QuizHistory/>}/><Route path="/quizzes/attempts/:id" element={<QuizResults/>}/><Route path="/quizzes/attempts/:id/missed" element={<QuizMissed/>}/>
    <Route path="/feed" element={<LegacyStudyRedirect to="/study-community" tab="feed"/>}/><Route path="/friends" element={<Friends/>}/><Route path="/profile" element={<Profile/>}/><Route path="/profile/:username" element={<Profile/>}/><Route path="/study-rooms" element={<LegacyStudyRedirect to="/study-community" tab="rooms"/>}/><Route path="/study-rooms/:id" element={<LiveRoomDetail/>}/><Route path="/study-rooms/:id/quiz/:activityId" element={<GroupQuizPlay/>}/><Route path="/challenges" element={<LiveChallenges/>}/><Route path="/challenges/leaderboard" element={<ChallengeLeaderboard/>}/><Route path="/challenges/:id/play" element={<LiveChallengePlay/>}/>
