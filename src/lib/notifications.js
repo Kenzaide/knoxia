@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../session.js';
 import { supabase } from './supabase.js';
 import { useUserData } from '../storage.js';
+let subscriptionSequence = 0;
 const convert=r=>({id:r.id,t:r.title,s:r.description,to:r.target_path,read:r.read,remote:true});
 export function useNotifications(){
  const {user}=useAuth();
@@ -18,8 +19,16 @@ export function useNotifications(){
   setRemote([]);load();
   if(!user?.id||!supabase)return;
   const timer=setInterval(load,10000);
-  const channel=supabase?.channel('knoxia-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'user_id=eq.'+user.id},load).subscribe();
-  return()=>{clearInterval(timer);if(channel)supabase.removeChannel(channel);};
+  // Each mounted hook (including StrictMode remounts) owns a distinct channel.
+  // Supabase reuses channels with identical topics until asynchronous removal completes.
+  let channel;
+  try {
+   channel=supabase.channel('knoxia-notifications-'+user.id+'-'+Date.now()+'-'+(++subscriptionSequence));
+   channel.on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'user_id=eq.'+user.id},load).subscribe();
+  } catch(e) {
+   console.error('Notification live updates unavailable; polling remains active',e);
+  }
+  return()=>{clearInterval(timer);if(channel)void supabase.removeChannel(channel).catch(e=>console.error('Notification cleanup failed',e));};
  },[load,user?.id]);
  const setItems=useCallback(updater=>{
   const current=[...remote,...local];
