@@ -167,7 +167,7 @@ export default function CreateReviewer() {
           </Select>
           <p className="rv-hint" role="status">{materialNote}</p>
         </> : <>
-          <textarea className="field textarea rv-paste" aria-label="Text to build a reviewer from" maxLength={MAX_CHARS} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Paste or type your lecture notes here\u2026'} />
+          <textarea className="field textarea rv-paste" aria-label="Text to build a reviewer from" maxLength={AI_MAX_CHARS} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Paste or type your lecture notes here\u2026'} />
           <div className="rv-count"><span className={words > 0 && words < MIN_WORDS ? 'warn' : ''}>{words.toLocaleString()} words{words < MIN_WORDS ? ` \u00b7 at least ${MIN_WORDS} needed` : ''}</span>
             <button type="button" className="link-btn" onClick={() => setText(SAMPLE_TEXT['1'])}>Try sample notes</button></div>
         </>}
