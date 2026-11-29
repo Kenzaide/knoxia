@@ -95,7 +95,7 @@ export function Friends() {
     </button>)}</div>
 
     {tab === 'friends' && (f.friends.length === 0
-      ? <div className="empty-state"><Users size={32} /><b>No friends yet</b><p>Find classmates to study with. Friends show up here once they accept your request.</p><Button icon={UserPlus} onClick={() => setTab('find')}>Find people</Button></div>
+      ? <div className="empty-state"><Users size={32} /><b>No friends yet</b><p>Find classmates to study with. Friends show up here once they accept your request.</p></div>
       : <>
         <div className="toolbar"><div className="search-field"><Search size={16} /><input aria-label="Search your friends" placeholder="Search your friends" value={mine} onChange={(e) => setMine(e.target.value)} /></div></div>
         {shownFriends.length === 0 ? <p className="muted" role="status">No friends match “{mine.trim()}”.</p>
