@@ -100,7 +100,7 @@ export function LeaderboardsV2() {
       {scope === 'friends' && !friends.ready && <p className="muted-sm">Loading friend connections…</p>}
       {scope === 'friends' && friends.error && <p className="muted-sm" role="alert">{friends.error}</p>}
       {scope === 'friends' && friends.ready && friendIds.size === 0 && <p className="muted-sm">You have no connected friends yet. <Link to="/friends?tab=find">Find friends</Link> to compare quiz performance.</p>}
-      <p className="muted-sm gm-note">Only Supabase users appear. Quiz XP = 10 points per completed quiz + 1 per correct answer. Browser-only activities and scores are not included until they are synchronized.</p>
+      <p className="muted-sm gm-note">Only Supabase users appear. Quiz XP is a ranking metric, separate from total learning XP (which also includes study activities and mission rewards). Browser-only activities and scores are not included until they are synchronized.</p>
     </>}
   </>;
 }
@@ -110,7 +110,7 @@ export function Missions() {
   const missions = missionProgress(game.awards); const saved = list(claims); const done = missions.filter(m => m.done).length;
   const claim = m => { if (!m.done || saved.some(c => c.id === claimId(m))) return; setClaims(old => [...list(old), { id: claimId(m), xp: m.reward, at: Date.now() }]); toast(`Mission complete! +${m.reward} XP`); };
   return <><SectionTitle title="Missions" subtitle="Small daily and weekly goals that reward consistent learning." />
-    <div className="stats-grid compact"><Stat icon={Target} label="Missions completed" value={`${done}/${missions.length}`} note="Current daily and weekly goals"/><Stat icon={Gift} label="Rewards ready" value={String(missions.filter(m=>m.done&&!saved.some(c=>c.id===claimId(m))).length)} note="Claim your bonus XP" tone="green"/><Stat icon={Zap} label="Total XP" value={num(game.xp)} note="Including claimed rewards" tone="orange"/></div>
+    <div className="stats-grid compact"><Stat icon={Target} label="Missions completed" value={`${done}/${missions.length}`} note="Current daily and weekly goals"/><Stat icon={Gift} label="Rewards ready" value={String(missions.filter(m=>m.done&&!saved.some(c=>c.id===claimId(m))).length)} note="Claim your bonus XP" tone="green"/></div>
     {['daily','weekly'].map(period => <section key={period}><h3 className="room-heading">{period === 'daily' ? 'Daily missions' : 'Weekly missions'}</h3><div className="gm-missions">{missions.filter(m=>m.period===period).map(m => { const claimed = saved.some(c=>c.id===claimId(m)); return <div key={m.id} className="panel gm-mission"><div className="gm-mission-icon"><Target size={20}/></div><div className="gm-mission-body"><b>{m.name}</b><p>{m.description}</p><div className="progress-track" role="progressbar" aria-label={`${m.name} progress`} aria-valuemin={0} aria-valuemax={m.target} aria-valuenow={Math.min(m.count,m.target)}><span style={{width:m.pct+'%'}}/></div><small>{Math.min(m.count,m.target)} of {m.target} · +{m.reward} XP</small></div><button className={`btn ${claimed?'outline':m.done?'primary':'soft'}`} disabled={!m.done||claimed} onClick={()=>claim(m)}>{claimed?'Claimed':m.done?'Claim reward':'In progress'}</button></div>; })}</div></section>)}
     <p className="muted-sm gm-note">Missions reset at local midnight (daily) and Monday (weekly). Rewards are saved to this browser's account data. <Link className="link-btn" to="/challenges">Try quiz battles</Link> for more practice.</p></>;
 }
