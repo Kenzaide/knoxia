@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Routes, Route, NavLink, Link, Navigate, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { useMaterials, toast, colorOf, fmtSize, fmtDate, SUBJECTS, MAX_MB, MAX_BATCH, validateFile, fileExt, parseTags } from './materials.jsx';
 import { saveFile, getFile, hashFile, newId } from './files.js';
-import { uploadMaterial, materialDownloadUrl, listMaterials } from './lib/learningApi.js';
+import { uploadMaterial, materialDownloadUrl, listMaterials, downloadOwnedMaterial, updateMaterialDetails, deleteMaterial } from './lib/learningApi.js';
 import { ReviewerEditor, SavedReviewers, Challenges, ChallengePlay, Leaderboards, Analytics, Planner, Notifications, Moderation, Logs } from './pages.jsx';
 import { useNotes, usePlan } from './data.js';
 import { authPage } from './auth.jsx';
@@ -376,21 +376,24 @@ function GenericPage({title}) { const data={
 }
 const MaterialViewer = lazy(() => import('./viewer.jsx')); // pdf.js, mammoth and jszip load only when a file is opened
 function MaterialDetail() { const go=useGo();
-  const {id}=useParams(); const {items,update,remove}=useMaterials(); const m=items.find(x=>x.id===id); const kind=m&&m.type;
+  const {id}=useParams(); const {items,update,remove}=useMaterials(); const local=items.find(x=>x.id===id); const [server,setServer]=useState(null); const [pending,setPending]=useState(true); const m=server?.id===id?{...local,id,name:server.title,desc:server.description,type:({'application/pdf':'PDF','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'DOCX','application/vnd.openxmlformats-officedocument.presentationml.presentation':'PPTX'})[server.mime_type]||local?.type||'File',uploaded:server.created_at,subject:local?.subject||'Other'}:local; const kind=m&&m.type;
+  useEffect(()=>{let active=true;setPending(true);setServer(null);listMaterials().then(rows=>{if(active)setServer(rows.find(x=>x.id===id)||null)}).catch(()=>{}).finally(()=>{if(active)setPending(false)});return()=>{active=false}},[id]);
   const [editing,setEditing]=useState(false); const [form,setForm]=useState(null); const [err,setErr]=useState(''); const [del,setDel]=useState(false);
   const [file,setFile]=useState(undefined); const saveInfo=useCallback(info=>{ if(id) update(id,{info}); },[id,update]);
-  useEffect(()=>{ let live=true; setFile(undefined); setErr(''); if(id) getFile(id).then(b=>{ if(live) setFile(b||null); }).catch(e=>{ if(live){setFile(null);setErr(e?.message||'Could not retrieve the original file.');} }); return()=>{live=false}; },[id]);
+  useEffect(()=>{ let live=true; setFile(undefined); setErr(''); if(id) downloadOwnedMaterial(id).then(r=>r.blob).catch(()=>getFile(id)).then(b=>{ if(live) setFile(b||null); }).catch(e=>{ if(live){setFile(null);setErr(e?.message||'Could not retrieve the original file.');} }); return()=>{live=false}; },[id]);
+  if(pending&&!m) return <div role="status">Loading material…</div>;
   if(!m) return <div className="empty-state"><FolderOpen size={32}/><b>Material not found</b><p>It may have been deleted.</p><Button onClick={()=>go('/materials')}>Back to My Materials</Button></div>;
   const edit=()=>{setForm({name:m.name,subject:m.subject,tags:(m.tags||[]).join(', '),desc:m.desc||''});setErr('');setEditing(true)};
-  const save=e=>{e.preventDefault(); const name=form.name.trim();
+  const save=async e=>{e.preventDefault(); const name=form.name.trim();
     if(!name){setErr('Give this material a title.');return}
+    if(server){try{setServer(await updateMaterialDetails(id,{title:name,description:form.desc.trim()}))}catch(e){setErr(e.message);return}}
     update(m.id,{name:name.slice(0,120),subject:form.subject,tags:parseTags(form.tags),desc:form.desc.trim()}); setEditing(false); toast('Details saved'); };
   const download=()=>{ const u=URL.createObjectURL(file); const a=document.createElement('a'); a.href=u; a.download=m.fileName||m.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000); };
   const inf=m.info||{};
   const rows=[['File name',m.fileName||m.name],['Type',m.type],['Size',m.size],['Uploaded',fmtDate(m.uploaded)],['Subject',m.subject],
     ...(inf.title?[['Document title',inf.title]]:[]),...(inf.author?[['Author',inf.author]]:[]),
     ...(inf.pages?[['Pages',inf.pages]]:[]),...(inf.slides?[['Slides',inf.slides]]:[]),...(inf.words!=null?[['Words',inf.words.toLocaleString()]]:[]),...(inf.minutes?[['Reading time',inf.minutes+' min']]:[]),
-    ['Stored',file?'In this browser':'Sample material (no file)']];
+    ['Stored',file?'Available':'File unavailable']];
   return <><SectionTitle title="Material Details" subtitle="Review and manage your uploaded learning material." action={<div className="head-actions">{!editing&&<Button variant="outline" icon={Pencil} onClick={edit}>Edit details</Button>}{file&&<Button variant="outline" icon={Download} onClick={download}>Download</Button>}<Button variant="outline" icon={Trash2} onClick={()=>setDel(true)}>Delete</Button></div>}/>
     <div className="panel detail-panel"><div className={`file-tile ${m.color||colorOf(m.type)}`}><FileText size={26}/></div><div>
       <h2>{m.name}</h2><p>{m.type} · {m.size} · Uploaded {fmtDate(m.uploaded)}</p>{m.desc&&<p>{m.desc}</p>}
@@ -405,7 +408,7 @@ function MaterialDetail() { const go=useGo();
     <div className="detail-grid viewer-grid"><div className="panel"><h3>Viewer</h3>{file?<Suspense fallback={<div className="viewer-loading" role="status"><i className="spin" aria-hidden="true"/> Loading viewer…</div>}><MaterialViewer file={file} kind={m.type} onInfo={saveInfo}/></Suspense>:<div className="empty-state"><FileText size={32}/><b>{file===undefined?'Loading file…':'No original file stored'}</b><p>{file===undefined?'':err||'The original file is not available in storage. Please upload the file again.'}</p></div>}</div>
     <div className="panel"><h3>File details</h3><dl className="info-list">{rows.map(([k,v])=><React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}</dl></div></div>
     <div className="quick-tools"><div className="panel quick-tool"><Sparkles/><h3>Generate reviewer</h3><p>Create organized notes from this material.</p><Button variant="soft" onClick={()=>go('/reviewers/create?material='+encodeURIComponent(m.id))}>Create reviewer</Button></div><div className="panel quick-tool"><BookOpen/><h3>Generate quiz</h3><p>Test your knowledge with practice questions.</p><Button variant="soft" onClick={()=>go('/quizzes/create')}>Create quiz</Button></div><div className="panel quick-tool"><BrainCircuit/><h3>Ask AI</h3><p>Get help understanding difficult concepts.</p><Button variant="soft" onClick={()=>go('/study-companion')}>Ask companion</Button></div></div>
-    {del&&<ConfirmDialog icon={Trash2} title={`Delete "${m.name}"?`} body="This removes the file and its details from your library. This can't be undone." confirmLabel="Delete" onCancel={()=>setDel(false)} onConfirm={()=>{remove(m.id);toast('Material deleted');go('/materials')}}/>}</>;
+    {del&&<ConfirmDialog icon={Trash2} title={`Delete "${m.name}"?`} body="This removes the file and its details from your library. This can't be undone." confirmLabel="Delete" onCancel={()=>setDel(false)} onConfirm={async()=>{try{if(server)await deleteMaterial(id);remove(m.id);toast('Material deleted');go('/materials')}catch(e){toast(e.message);setDel(false)}}}/>}</>;
 }
 function StudyMode({type}) { const go=useGo(); const [revealed,setRevealed]=useState(false); return <><SectionTitle title={type==='flash'?'Flashcard Study Session':type==='quiz'?'Take Quiz':type==='result'?'Quiz Results':'Study Session'} subtitle="Focus on understanding, one question at a time."/><div className="study-center"><div className="study-progress"><span>Question 1 of 10</span><span>10% complete</span></div><div className="progress-track"><span style={{width:'10%'}}/></div><div className="panel study-card">{type==='flash'?<><small>FLASHCARD · MACHINE LEARNING</small><h2>What is supervised learning?</h2>{revealed&&<p className="answer-reveal">A type of machine learning where a model learns from labeled training data.</p>}<Button onClick={()=>setRevealed(!revealed)}>{revealed?'Hide answer':'Reveal answer'}</Button></>:<><small>QUESTION 01 · MULTIPLE CHOICE</small><h2>Which of the following best describes supervised learning?</h2>{['Learning from labeled data','Learning without any data','Learning through rewards only','Learning by random guessing'].map((x,i)=><button className="answer-option" key={x} onClick={e=>e.currentTarget.classList.toggle('picked')}><span>{String.fromCharCode(65+i)}</span>{x}</button>)}<Button onClick={()=>alert('Demo: answer submission is not connected.')}>Submit answer</Button></>}</div><div className="study-footer"><span>Take your time. Learning is a process.</span><Button variant="outline" onClick={()=>go('/dashboard')}>Exit session</Button></div></div></>; }
 function Profile() {
