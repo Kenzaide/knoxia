@@ -8,7 +8,6 @@ import { KEYS, logEvent, pushLS } from './data.js';
 import { useQuizLibrary } from './quizzes.js';
 import { QuizRunner } from './quizRunner.jsx';
 import { MISSED_SUFFIX, LETTERS, attemptTitle, fmtDuration, gradeAttempt, pctOf, sameQuiz, timeOf, useAttemptHistory } from './attempts.js';
-import { saveQuiz, saveQuizAttempt } from './lib/learningApi.js';
 import { formatDateTime } from './dates.js';
 
 /**
@@ -34,9 +33,6 @@ export function saveAttempt({ questions, ans, secs, title, quizId = '', extra = 
     quizId, title, questions, ...(typeof secs === 'number' ? { secs } : {}), ...extra,
   };
   pushLS(KEYS.attempts, a); logEvent(`Quiz submitted by ${me.displayName}: ${title.slice(0, 80)}`);
-  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(quizId) && !extra.kind) {
-    saveQuiz({id:quizId,title,questions}).then(()=>saveQuizAttempt({quizId,score:a.score,total:a.n,answers:{questions,answers:ans}})).catch(()=>toast('Quiz result saved on this device, but leaderboard sync failed.'));
-  }
   return a.id;
 }
 
