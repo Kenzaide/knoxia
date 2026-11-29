@@ -47,7 +47,7 @@ export default function ReviewerLibrary() {
   const folderFacet = allFolders.map((n) => [n, folderBase.filter((r) => sameFolder(folderOf(r), n)).length]);
   const unfiledCount = folderBase.filter((r) => !folderOf(r)).length;
   const styleBase = items.filter((r) => matches(r, f, 'style'));
-  const styleFacet = [...new Set([...items.map((r) => r.style), f.style].filter(Boolean))].sort().map((s) => [s, styleBase.filter((r) => r.style === s).length]).filter(([s, c]) => c > 0 || s === f.style);
+  const styleFacet = [...new Set([...items.map((r) => r.style), f.style].filter(Boolean))].sort().map((s) => [s, styleBase.filter((r) => r.style === s).length]);  // zero-count formats stay (dimmed) so the sidebar doesn't reflow
   const favCount = items.filter((r) => matches(r, f, 'fav') && r.favorite).length;
   const everything = items.filter((r) => matches(r, { q: f.q, folder: '', unfiled: false, style: '', fav: false })).length;
 
@@ -108,7 +108,8 @@ export default function ReviewerLibrary() {
           <button type="button" className="plain-icon" aria-label={`Move ${r.title} to a folder`} onClick={() => setDlg({ kind: 'move', targets: [r] })}><FolderInput size={17} /></button></div></div></article>;
   };
 
-  const facetBtn = (on, label, count, onClick, icon) => <button type="button" key={label} className={on ? 'on' : ''} aria-pressed={on} onClick={onClick}><span className="rv-fl">{icon}{label}</span><small>{count}</small></button>;
+  const swapKey = [f.folder, f.unfiled ? 1 : 0, f.style, f.fav ? 1 : 0].join('|'); // changes when a sidebar filter changes, which replays the results animation
+  const facetBtn = (on, label, count, onClick, icon) => <button type="button" key={label} className={`${on ? 'on' : ''}${count === 0 && !on ? ' zero' : ''}`.trim()} aria-pressed={on} onClick={onClick}><span className="rv-fl">{icon}{label}</span><small>{count}</small></button>;
   const moveStart = (() => { const t = dlg && dlg.kind === 'move' ? dlg.targets : []; const fs = [...new Set(t.map(folderOf))]; return fs.length === 1 ? fs[0] : ''; })();
 
   return <>
@@ -132,14 +133,16 @@ export default function ReviewerLibrary() {
           {f.folder && <div className="rv-folder-tools"><button type="button" className="link-btn" onClick={() => setDlg({ kind: 'renameFolder', name: allFolders.find((n) => sameFolder(n, f.folder)) || f.folder })}><Pencil size={13} /> Rename folder</button>
             <button type="button" className="link-btn" onClick={() => setDlg({ kind: 'removeFolder', name: allFolders.find((n) => sameFolder(n, f.folder)) || f.folder })}><FolderOpen size={13} /> Remove folder</button></div>}</div>
         {styleFacet.length > 0 && <div className="facet"><h4>Format</h4>{styleFacet.map(([s, c]) => facetBtn(f.style === s, s, c, () => set({ style: f.style === s ? '' : s })))}</div>}
-        {active.length > 0 && <button type="button" className="btn outline" onClick={clearAll}>Clear all filters</button>}</aside>
+        <button type="button" className={`btn outline lib-clear${active.length ? '' : ' is-idle'}`} aria-hidden={!active.length} tabIndex={active.length ? 0 : -1} onClick={clearAll}>Clear all filters</button></aside>
 
       <section aria-label="Reviewers">
         <div className="lib-summary"><p className="muted" role="status" aria-live="polite">{list.length === 0 ? 'No matching reviewers' : `Showing ${shown.length} of ${list.length}${list.length !== items.length ? ` (filtered from ${items.length})` : ''}`}</p>
           {selecting && list.length > 0 && <label className="check-inline"><input type="checkbox" checked={list.every((r) => sel.has(r.id))} onChange={(e) => setSel(e.target.checked ? new Set(list.map((r) => r.id)) : new Set())} /> Select all {list.length}</label>}</div>
-        {active.length > 0 && <div className="chips" aria-label="Active filters">{active.map(([k, label]) => <button type="button" key={k} className="chip" onClick={() => set({ [k]: k === 'fav' || k === 'unfiled' ? false : '' })} aria-label={`Remove filter ${label}`}>{label} <X size={12} /></button>)}<button type="button" className="link-btn" onClick={clearAll}>Clear all</button></div>}
+        <div className="chips lib-chips" aria-label="Active filters" aria-hidden={!active.length}>{active.length > 0 && <>{active.map(([k, label]) => <button type="button" key={k} className="chip" onClick={() => set({ [k]: k === 'fav' || k === 'unfiled' ? false : '' })} aria-label={`Remove filter ${label}`}>{label} <X size={12} /></button>)}<button type="button" className="link-btn" onClick={clearAll}>Clear all</button></>}</div>
+        <div key={swapKey} className="lib-swap">
         {list.length === 0 ? <div className="empty-state"><Search size={32} /><b>No reviewers match</b><p>Try different words or remove a filter.</p><Button variant="outline" onClick={clearAll}>Clear all filters</Button></div>
           : <div className="material-grid">{shown.map(card)}</div>}
+        </div>
         {shown.length < list.length && <div className="lib-more"><Button variant="outline" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, list.length - shown.length)} more</Button></div>}
       </section></div>
 

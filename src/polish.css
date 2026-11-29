@@ -264,3 +264,41 @@ a.side-user-link:hover{background:var(--soft)}
 .side-user-menu .danger:hover,.side-user-menu .danger:focus-visible{background:var(--red-bg)}
 .menu-sep{height:1px;margin:4px 2px;background:var(--border)}
 
+
+/* --- My Materials / My Reviewers: no layout shift while filtering, and animated filter changes --- */
+/* The page used to gain or lose its scrollbar as the result list grew or shrank, which nudged the whole page sideways. */
+html:has(.lib){scrollbar-gutter:stable}
+@supports not (scrollbar-gutter:stable){html:has(.lib){overflow-y:scroll}}
+/* Keep a minimum height so the page doesn't collapse (and scroll back up) when a filter leaves only a few results. */
+.lib{min-height:calc(100dvh - 240px)}
+.lib>section{min-width:0}
+/* The active-filter chips and the "Clear all filters" button always take up their space; they just fade in and out. */
+.lib-chips{min-height:30px;align-content:flex-start}
+.lib-chips>*{animation:lib-fade .18s ease both}
+.lib-clear{transition:opacity .18s ease,visibility .18s}
+.lib-clear.is-idle{opacity:0;visibility:hidden;pointer-events:none}
+/* Sidebar buttons ease between states instead of snapping. */
+.facet>button,.lib-tags button,.chip{transition:background-color .18s ease,color .18s ease,border-color .18s ease,opacity .18s ease}
+.facet>button.on,.lib-tags button.on{animation:lib-pop .22s ease}
+.facet>button.zero,.lib-tags button.zero{opacity:.45}
+.facet>button.zero:hover,.lib-tags button.zero:hover{opacity:.8}
+.facet .kn-select-trigger{transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+/* The results area re-mounts (keyed on the active filters) so cards fade and slide in whenever File type, Date added, Tags, Format etc. change. */
+.lib-swap{animation:lib-swap .26s cubic-bezier(.2,.7,.3,1) both}
+.lib-swap .material-card,.lib-swap .lib-row{animation:lib-rise .32s cubic-bezier(.2,.7,.3,1) both}
+.lib-swap .material-card:nth-child(2),.lib-swap .lib-row:nth-child(2){animation-delay:.03s}
+.lib-swap .material-card:nth-child(3),.lib-swap .lib-row:nth-child(3){animation-delay:.06s}
+.lib-swap .material-card:nth-child(4),.lib-swap .lib-row:nth-child(4){animation-delay:.09s}
+.lib-swap .material-card:nth-child(5),.lib-swap .lib-row:nth-child(5){animation-delay:.12s}
+.lib-swap .material-card:nth-child(6),.lib-swap .lib-row:nth-child(6){animation-delay:.15s}
+.lib-swap .material-card:nth-child(n+7),.lib-swap .lib-row:nth-child(n+7){animation-delay:.18s}
+@keyframes lib-swap{from{opacity:0}to{opacity:1}}
+@keyframes lib-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes lib-fade{from{opacity:0}to{opacity:1}}
+@keyframes lib-pop{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.lib-swap,.lib-swap .material-card,.lib-swap .lib-row,.lib-chips>*,.facet>button.on,.lib-tags button.on{animation:none}.facet>button,.lib-tags button,.chip,.lib-clear{transition:none}}
+@media(max-width:900px){.lib{min-height:0}}
+
+/* --- AI Reviewer: Saved reviewers sits under the preview panel instead of leaving a gap below it --- */
+.builder-side{display:grid;gap:17px;min-width:0;align-content:start}
+.builder-side>.list-panel{margin:0}

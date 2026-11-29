@@ -23,11 +23,11 @@ const ICONS = { Flame, Trophy, Target, Zap, Layers, Users, BookOpen, Medal };
 
 /* ---------- Reviewers ---------- */
 // Latest saved reviewers, shown under the builder. Everything else (search, folders, bulk actions) lives on My Reviewers.
-export function SavedReviewers() {
+export function SavedReviewers({ flush = false }) {
   const [list] = useReviewers();
   if (!list.length) return null;
   const recent = [...list].sort((a, b) => updatedAt(b) - updatedAt(a)).slice(0, 5);
-  return <div className="panel list-panel" style={{ marginTop: 17 }}><div className="list-head"><h3>Saved reviewers</h3><Link className="link-btn" to="/reviewers" viewTransition>Manage all ({list.length}) <ArrowUpRight size={16} /></Link></div>
+  return <div className="panel list-panel" style={flush ? undefined : { marginTop: 17 }}><div className="list-head"><h3>Saved reviewers</h3><Link className="link-btn" to="/reviewers" viewTransition>Manage all ({list.length}) <ArrowUpRight size={16} /></Link></div>
     {recent.map(r => <Row key={r.id} icon={r.favorite ? Bookmark : Sparkles} title={r.title} sub={`${r.style} · ${r.file}${folderOf(r) ? ` · ${folderOf(r)}` : ''}`}><Link className="link-btn" to={'/reviewers/' + r.id}>Open <ArrowUpRight size={16} /></Link></Row>)}</div>;
 }
 const BookmarkOn = p => <Bookmark {...p} fill="currentColor" />; // filled when a reviewer is bookmarked

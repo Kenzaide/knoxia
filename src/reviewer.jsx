@@ -169,6 +169,7 @@ export default function CreateReviewer() {
         </div>
       </div>
 
+      <div className="builder-side">
       <div className="panel preview-panel" aria-busy={phase === 'running'}>
         <p className="sr-only" role="status">{phase === 'done' && !stale ? 'Your reviewer is ready.' : ''}</p>
         {phase === 'running' ? <Steps step={step} /> : phase === 'error' ? <><div className="preview-icon"><AlertCircle size={20} /></div><h3>We couldn't build a reviewer</h3>
@@ -187,6 +188,7 @@ export default function CreateReviewer() {
           <div className="preview-badges"><span>Key concepts</span><span>Definitions</span><span>Examples</span></div>
           <p className="rv-hint">Demo mode: this runs on your device with simple text rules. No AI service is connected yet.</p></>}
       </div>
-    </div>
-    <SavedReviewers /></>;
+      <SavedReviewers flush />
+      </div>
+    </div></>;
 }

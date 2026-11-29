@@ -57,10 +57,13 @@ export default function MaterialLibrary() {
   const shown = list.slice(0, limit);
   const facet = (key, values) => { const base = items.filter((m) => matches(m, f, key)); return values.map((v) => [v, base.filter((m) => (key === 'subject' ? m.subject === v : key === 'type' ? m.type === v : (m.tags || []).includes(v))).length]); };
   const subjects = useMemo(() => [...new Set([...items.map((m) => m.subject), f.subject].filter(Boolean))].sort(), [items, f.subject]);
-  const subjectFacet = facet('subject', subjects).filter(([v, c]) => c > 0 || v === f.subject);
-  const typeFacet = facet('type', TYPES).filter(([v, c]) => c > 0 || v === f.type);
+  const subjectFacet = facet('subject', subjects); // zero-count subjects stay (dimmed) so the sidebar doesn't reflow
+  const typeFacet = facet('type', TYPES);
   const tagCounts = new Map(); items.filter((m) => matches(m, f, 'tag')).forEach((m) => (m.tags || []).forEach((t) => tagCounts.set(t, (tagCounts.get(t) || 0) + 1)));
-  const tagFacet = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 14); if (f.tag && !tagCounts.has(f.tag)) tagFacet.push([f.tag, 0]);
+  const tagTotals = new Map(); items.forEach((m) => (m.tags || []).forEach((t) => tagTotals.set(t, (tagTotals.get(t) || 0) + 1)));
+  const tagNames = [...tagTotals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 14).map(([t]) => t); if (f.tag && !tagNames.includes(f.tag)) tagNames.push(f.tag);
+  const tagFacet = tagNames.map((t) => [t, tagCounts.get(t) || 0]); // order comes from the whole library, so tags don't shuffle while filtering
+  const swapKey = [f.subject, f.type, f.tag, f.fav ? 1 : 0, f.added].join('|'); // changes when a sidebar filter changes, which replays the results animation
   const favCount = items.filter((m) => matches(m, f, 'fav') && m.favorite).length;
 
   // selection only ever contains materials that still exist
@@ -98,7 +101,7 @@ export default function MaterialLibrary() {
     <span className="lib-col">{m.type}</span><span className="lib-col">{m.size}</span><span className="lib-col">{fmtDate(m.uploaded)}</span>
     <div className="lib-icons">{star(m)}<button type="button" className="plain-icon" aria-label={`Open ${m.name}`} onClick={() => nav('/materials/' + m.id)}><ArrowUpRight size={18} /></button><button type="button" className="plain-icon" aria-label={`Delete ${m.name}`} onClick={() => setDel([m])}><Trash2 size={18} /></button></div></div>;
 
-  const facetBtn = (on, label, count, onClick) => <button type="button" key={label} className={on ? 'on' : ''} aria-pressed={on} onClick={onClick}><span>{label}</span><small>{count}</small></button>;
+  const facetBtn = (on, label, count, onClick) => <button type="button" key={label} className={`${on ? 'on' : ''}${count === 0 && !on ? ' zero' : ''}`.trim()} aria-pressed={on} onClick={onClick}><span>{label}</span><small>{count}</small></button>;
 
   return <>
     <SectionTitle title="My Materials" subtitle={`${items.length} ${items.length === 1 ? 'file' : 'files'} · ${subjects.length} ${subjects.length === 1 ? 'subject' : 'subjects'} · ${fmtSize(totalBytes)}`} action={<Button icon={Upload} onClick={() => nav('/materials/upload')}>Upload material</Button>} />
@@ -117,19 +120,21 @@ export default function MaterialLibrary() {
         <div className="facet"><h4>Subjects</h4>{subjectFacet.map(([v, c]) => facetBtn(f.subject === v, v, c, () => set({ subject: f.subject === v ? '' : v })))}</div>
         <div className="facet"><h4>File type</h4>{typeFacet.map(([v, c]) => facetBtn(f.type === v, v, c, () => set({ type: f.type === v ? '' : v })))}</div>
         <div className="facet"><h4>Date added</h4><Select className="compact" aria-label="Date added" value={f.added} onChange={(e) => set({ added: e.target.value })}>{ADDED.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></div>
-        {tagFacet.length > 0 && <div className="facet"><h4>Tags</h4><div className="lib-tags wrap">{tagFacet.map(([v, c]) => <button type="button" key={v} className={f.tag === v ? 'on' : ''} aria-pressed={f.tag === v} onClick={() => set({ tag: f.tag === v ? '' : v })}>#{v} <small>{c}</small></button>)}</div></div>}
-        {active.length > 0 && <button type="button" className="btn outline" onClick={clearAll}>Clear all filters</button>}</aside>
+        {tagFacet.length > 0 && <div className="facet"><h4>Tags</h4><div className="lib-tags wrap">{tagFacet.map(([v, c]) => <button type="button" key={v} className={`${f.tag === v ? 'on' : ''}${c === 0 && f.tag !== v ? ' zero' : ''}`.trim()} aria-pressed={f.tag === v} onClick={() => set({ tag: f.tag === v ? '' : v })}>#{v} <small>{c}</small></button>)}</div></div>}
+        <button type="button" className={`btn outline lib-clear${active.length ? '' : ' is-idle'}`} aria-hidden={!active.length} tabIndex={active.length ? 0 : -1} onClick={clearAll}>Clear all filters</button></aside>
 
       <section aria-label="Materials">
         <div className="lib-summary"><p className="muted" role="status" aria-live="polite">{list.length === 0 ? 'No matching materials' : `Showing ${shown.length} of ${list.length}${list.length !== items.length ? ` (filtered from ${items.length})` : ''}`}</p>
           {selecting && list.length > 0 && <label className="check-inline"><input type="checkbox" checked={list.every((m) => sel.has(m.id))} onChange={(e) => setSel(e.target.checked ? new Set(list.map((m) => m.id)) : new Set())} /> Select all {list.length}</label>}</div>
-        {active.length > 0 && <div className="chips" aria-label="Active filters">{active.map(([k, label]) => <button type="button" key={k} className="chip" onClick={() => set({ [k]: k === 'added' ? 'any' : k === 'fav' ? false : '' })} aria-label={`Remove filter ${label}`}>{label} <X size={12} /></button>)}<button type="button" className="link-btn" onClick={clearAll}>Clear all</button></div>}
+        <div className="chips lib-chips" aria-label="Active filters" aria-hidden={!active.length}>{active.length > 0 && <>{active.map(([k, label]) => <button type="button" key={k} className="chip" onClick={() => set({ [k]: k === 'added' ? 'any' : k === 'fav' ? false : '' })} aria-label={`Remove filter ${label}`}>{label} <X size={12} /></button>)}<button type="button" className="link-btn" onClick={clearAll}>Clear all</button></>}</div>
 
+        <div key={swapKey} className="lib-swap">
         {list.length === 0 ? <div className="empty-state"><Search size={32} /><b>No materials match</b><p>Try different words or remove a filter.</p><Button variant="outline" onClick={clearAll}>Clear all filters</Button></div> :
           groups.map(([label, rows]) => <div key={label || 'all'} className="lib-group">
             {group && <h3 className="lib-group-title">{label} <span>{groupTotal(label)}</span></h3>}
             {view === 'grid' ? <div className="material-grid">{rows.map(card)}</div> :
               <div className="panel lib-list" role="list"><div className="lib-row lib-head" aria-hidden={false}><span /><span>{sortHead('Name', 'name', 'name-desc')}</span><span className="lib-col">{sortHead('Subject', 'subject', 'subject')}</span><span className="lib-col">Type</span><span className="lib-col">{sortHead('Size', 'size', 'size-desc')}</span><span className="lib-col">{sortHead('Added', 'oldest', 'newest')}</span><span /></div>{rows.map(row)}</div>}</div>)}
+        </div>
         {shown.length < list.length && <div className="lib-more"><Button variant="outline" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, list.length - shown.length)} more</Button></div>}
       </section></div>
 
