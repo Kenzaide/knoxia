@@ -232,3 +232,12 @@ export async function saveAuthenticatedProfile(patch) {
 
 /** Registered accounts, for admin views. */
 export function useAccounts() { return useSyncExternalStore(subscribe, () => accounts, () => []); }
+
+/** Update only the photo without overwriting other profile fields. */
+export async function saveAuthenticatedAvatar(avatar) {
+ if(!supabase)return {error:'Please sign in again.'};
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user)return {error:'Please sign in again.'};
+ const result=await supabase.auth.updateUser({data:{profile_details:{...(user.user_metadata?.profile_details||{}),avatar,updatedAt:Date.now()}}});
+ return result.error?{error:result.error.message}:{ok:true};
+}

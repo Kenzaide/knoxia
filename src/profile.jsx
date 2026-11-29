@@ -1,7 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Camera, Trash2, AlertCircle, Info } from 'lucide-react';
-import { useProfile, saveAuthenticatedProfile, profileError, YEARS, BIO_MAX } from './accounts.js';
+import { useProfile, saveAuthenticatedProfile, saveAuthenticatedAvatar, profileError, YEARS, BIO_MAX } from './accounts.js';
 import { fileToAvatar, AVATAR_ACCEPT } from './avatar.js';
 import { toast } from './materials.jsx';
 import { Select } from './ui.jsx';
@@ -25,11 +25,12 @@ const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function ProfileEditor() {
   const p = useProfile();
   // Remount when the saved profile changes (after saving, or an edit from another tab) so the form always starts from what is stored.
-  return <ProfileForm key={p.updatedAt || 'new'} p={p} />;
+  return <ProfileForm key={p.id || 'new'} p={p} />;
 }
 
 function ProfileForm({ p }) {
   const base = profileFields(p); const [f, setF] = useState(base); const [err, setErr] = useState(''); const [photoErr, setPhotoErr] = useState(''); const [busy, setBusy] = useState(false); const file = useRef(null);
+  useEffect(()=>{setF(v=>({...v,avatar:p.avatar||''}));},[p.avatar]);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const dirty = FIELDS.some((k) => !sameValue(f[k], base[k]));
   const preview = { ...p, avatar: f.avatar, initials: ((f.first[0] || '') + (f.last[0] || f.first[1] || '')).toUpperCase() || p.initials };
@@ -37,7 +38,7 @@ function ProfileForm({ p }) {
   const choose = async (e) => {
     const x = e.target.files && e.target.files[0]; e.target.value = ''; if (!x) return;
     setPhotoErr(''); setBusy(true);
-    try { const url = await fileToAvatar(x); setF((v) => ({ ...v, avatar: url })); } catch (ex) { setPhotoErr(ex.message || 'That picture could not be used.'); }
+    try { const url = await fileToAvatar(x); setF((v) => ({ ...v, avatar: url })); const result = await saveAuthenticatedAvatar(url); if(result.error) throw new Error(result.error); toast('Profile photo updated'); } catch (ex) { setF(v=>({...v,avatar:p.avatar||''})); setPhotoErr(ex.message || 'That picture could not be used.'); }
     setBusy(false);
   };
   const submit = async (e) => {
@@ -52,11 +53,11 @@ function ProfileForm({ p }) {
     <p className="settings-sub">This is how you appear across KNOXIA. Changes show up everywhere as soon as you save.</p>
     <div className="profile-edit">
       <UserAvatar size="xl" profile={preview} />
-      <div><b>Profile photo</b><small>PNG, JPEG or WebP, up to 5 MB. It is cropped to a square.</small>{photoErr && <small className="field-error" role="alert">{photoErr}</small>}</div>
+      <div><b>Profile photo</b><small>PNG, JPEG or WebP, up to 5 MB. It is cropped to a square and saved automatically.</small>{photoErr && <small className="field-error" role="alert">{photoErr}</small>}</div>
       <div className="profile-edit-actions">
         <input ref={file} type="file" accept={AVATAR_ACCEPT} hidden onChange={choose} />
         <button type="button" className="btn outline" disabled={busy} onClick={() => file.current && file.current.click()}><Camera size={16} /><span>{f.avatar ? 'Change' : 'Upload'}</span></button>
-        {f.avatar && <button type="button" className="btn outline" onClick={() => setF((v) => ({ ...v, avatar: '' }))}><Trash2 size={16} /><span>Remove</span></button>}
+        {f.avatar && <button type="button" className="btn outline" disabled={busy} onClick={async () => {setBusy(true);setPhotoErr('');try{const r=await saveAuthenticatedAvatar('');if(r.error)throw new Error(r.error);setF(v=>({...v,avatar:''}));toast('Profile photo removed');}catch(e){setPhotoErr(e.message)}finally{setBusy(false)}}}><Trash2 size={16} /><span>Remove</span></button>}
       </div>
     </div>
 
