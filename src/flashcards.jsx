@@ -179,14 +179,14 @@ function DeckEditorContent() {
   const title=draft.title ?? deck?.title ?? ''; const subject=draft.subject ?? deck?.subject ?? '';
   const setTitle=title=>setDraft(d=>({...d,title})); const setSubject=subject=>setDraft(d=>({...d,subject}));
   const [editing, setEditing] = useState(null); const [dlg, setDlg] = useState(null); // dlg: 'deck' | 'reset' | { card }
-  const [detailErr, setDetailErr] = useState('');
+  const [detailErr, setDetailErr] = useState(''); const [savingDetails,setSavingDetails]=useState(false);
   useEffect(() => { if (editing && deck && !deck.cards.some((c) => c.id === editing)) setEditing(null); }, [deck, editing]);
   if (lib.loading) return <p className="muted" role="status">Loading deck…</p>;
   if (lib.error) return <Link to="/flashcards">Back to flashcards</Link>;
   if (!deck) return <Empty icon={Layers} title="Deck not found" text="It may have been deleted."><Button onClick={() => nav('/flashcards')}>Back to flashcards</Button></Empty>;
 
   const dirty = cleanDeckTitle(title) !== deck.title || subject !== deck.subject;
-  const saveDetails = (e) => { e.preventDefault(); if (!lib.details(deck.id, { title, subject })) { setDetailErr('Give your deck a name.'); return; } setDetailErr(''); setTitle(cleanDeckTitle(title)); toast('Deck saved'); };
+  const saveDetails = async (e) => { e.preventDefault(); if(savingDetails)return; if(!cleanDeckTitle(title)){setDetailErr('Give your deck a name.');return;} setSavingDetails(true);setDetailErr('');try{if(!await lib.details(deck.id,{title,subject}))throw new Error('Deck unavailable');setDraft({});toast('Deck saved');}catch(e){console.error(e);setDetailErr('Unable to save deck. Please try again.');}finally{setSavingDetails(false);} };
   const known = knownCount(deck);
   const removeDeck = () => { setDlg(null); lib.remove(deck.id); logEvent(`Flashcard deck deleted: ${deck.title.slice(0, 80)}`); toast('Deck deleted'); nav('/flashcards'); };
 
@@ -198,10 +198,10 @@ function DeckEditorContent() {
     <div className="fc-editor">
       <div className="fc-col">
         <form className="panel" onSubmit={saveDetails} noValidate><h3>Deck details</h3>
-          <label className="ufield"><span>Name</span><input value={title} maxLength={MAX_DECK_TITLE} onChange={(e) => { setTitle(e.target.value); setDetailErr(''); }} /></label>
-          <label className="ufield"><span>Subject</span><Select value={subject} onChange={(e) => setSubject(e.target.value)}><option value="">No subject</option>{subjectOptions(deck.subject).map((x) => <option key={x}>{x}</option>)}</Select></label>
+          <label className="ufield"><span>Name</span><input disabled={savingDetails} value={title} maxLength={MAX_DECK_TITLE} onChange={(e) => { setTitle(e.target.value); setDetailErr(''); }} /></label>
+          <label className="ufield"><span>Subject</span><Select disabled={savingDetails} value={subject} onChange={(e) => setSubject(e.target.value)}><option value="">No subject</option>{subjectOptions(deck.subject).map((x) => <option key={x}>{x}</option>)}</Select></label>
           {detailErr && <div className="notice error" role="alert"><AlertCircle size={16} />{detailErr}</div>}
-          <div className="form-actions">{dirty && <span className="muted fc-dirty" role="status">Unsaved changes</span>}<Button type="submit" icon={Check}>Save details</Button></div></form>
+          <div className="form-actions">{dirty && <span className="muted fc-dirty" role="status">Unsaved changes</span>}<Button type="submit" icon={Check} disabled={!dirty||savingDetails} loading={savingDetails}>Save details</Button></div></form>
         <div className="panel"><h3>Add a card</h3><p className="muted">Press Ctrl + Enter to add and keep going.</p>
           <CardForm submitLabel="Add card" onSubmit={(f, b) => { const m = lib.addCard(deck.id, f, b); if (!m) toast('Card added'); return m; }} /></div>
       </div>
