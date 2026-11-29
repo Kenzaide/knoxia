@@ -264,4 +264,3 @@ a.side-user-link:hover{background:var(--soft)}
 .side-user-menu .danger:hover,.side-user-menu .danger:focus-visible{background:var(--red-bg)}
 .menu-sep{height:1px;margin:4px 2px;background:var(--border)}
 
-.aiq-practice-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.aiq-practice-heading h3{margin:0}
