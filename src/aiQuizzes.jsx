@@ -4,7 +4,6 @@ import { Sparkles, RotateCcw, CheckCircle2, XCircle, ArrowLeft, Plus, Trash2, Pl
 import { SectionTitle, ConfirmDialog, Select } from './ui.jsx';
 import { useMaterials, useErrorToast } from './materials.jsx';
 import { getFile } from './files.js';
-import { useQuizLibrary } from './quizzes.js';
 import { getSession } from './session.js';
 import { supabase } from './lib/supabase.js';
 import { formatDate, formatDateTime } from './dates.js';
@@ -64,7 +63,6 @@ export default function AIQuizzes() {
   // Four views share this component: the list of all quizzes, the generator, a quiz session and its results.
   const isNew = pathname.replace(/\/+$/, '') === '/quizzes/ai/new';
   const isList = !id && !isNew;
-  const practice=useQuizLibrary();
   const draftKey='knoxia-ai-draft:'+getSession()?.user?.id+':'+pathname;
   const isResults = !!id && pathname.includes('/results/');
   const isRetake = !!id && pathname.includes('/retake/');
@@ -215,7 +213,6 @@ export default function AIQuizzes() {
         </div>
       </article>)}</div>)}
 
-    {isList&&<section className="panel"><div className="aiq-practice-heading"><h3>Practice quizzes</h3><Link className="btn outline" to="/quizzes/create"><Plus size={16}/>Create practice quiz</Link></div>{practice.items?.map(q=><p key={q.id}><Link to={'/quizzes/'+q.id+'/take'}>{q.title}</Link></p>)}</section>}
     {/* ===== Generator ===== */}
     {isNew && <>
       <form className="panel aiq-form" onSubmit={generate}>
