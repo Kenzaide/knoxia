@@ -4,6 +4,8 @@ import { Sparkles, RotateCcw, CheckCircle2, XCircle, ArrowLeft, Plus, Trash2, Pl
 import { SectionTitle, ConfirmDialog, Select } from './ui.jsx';
 import { useMaterials, useErrorToast } from './materials.jsx';
 import { getFile } from './files.js';
+import { useQuizLibrary } from './quizzes.js';
+import { getSession } from './session.js';
 import { supabase } from './lib/supabase.js';
 import { formatDate, formatDateTime } from './dates.js';
 
@@ -58,6 +60,8 @@ export default function AIQuizzes() {
   // Four views share this component: the list of all quizzes, the generator, a quiz session and its results.
   const isNew = pathname.replace(/\/+$/, '') === '/quizzes/ai/new';
   const isList = !id && !isNew;
+  const practice=useQuizLibrary();
+  const draftKey='knoxia-ai-draft:'+getSession()?.user?.id+':'+pathname;
   const isResults = !!id && pathname.includes('/results/');
   const isRetake = !!id && pathname.includes('/retake/');
   const isTaking = !!id && !isResults;
@@ -96,10 +100,12 @@ export default function AIQuizzes() {
 
   useEffect(() => {
     if (isTaking && quiz && (!isRetake || sourceAttempt)) {
-      setAnswers(questions.map(() => null)); setSubmitted(false);
+      let saved;try{saved=JSON.parse(sessionStorage.getItem(draftKey))}catch{}
+      setAnswers(saved?.signature===JSON.stringify(questions)?saved.answers:questions.map(()=>null)); setSubmitted(false);
     }
   }, [id, attemptId, quiz, sourceAttempt, isRetake]); // reset on each new session
 
+  useEffect(()=>{if(isTaking&&questions.length&&answers.length===questions.length&&!submitted)try{sessionStorage.setItem(draftKey,JSON.stringify({signature:JSON.stringify(questions),answers}))}catch{}},[answers,questions,isTaking,submitted,draftKey]);
   const loadAttempts = async (quizId) => {
     try {
       const data = await api((userId) => read(supabase.from('quiz_attempts').select('id,score,total,created_at').eq('quiz_id', quizId).eq('user_id', userId).order('created_at', { ascending: false }).limit(20)));
@@ -158,7 +164,7 @@ export default function AIQuizzes() {
         quiz_id: id, user_id: userId, score, total: questions.length,
         answers: { responses: answers, questions, kind: isRetake ? 'missed' : 'full', fromAttempt: isRetake ? attemptId : null },
       }).select('id').single()));
-      setSubmitted(true);
+      setSubmitted(true);try{sessionStorage.removeItem(draftKey)}catch{}
       nav('/quizzes/ai/' + id + '/results/' + saved.id);
     } catch (e) { setErr('Your attempt was not saved: ' + message(e)); }
     finally { setBusy(false); }
@@ -178,10 +184,10 @@ export default function AIQuizzes() {
     : isResults ? ['AI Quiz Results', quiz ? titleOf(quiz) : 'Your saved score and answer explanations']
     : [isRetake ? 'Retake missed questions' : 'AI Quiz Session', titleOf(quiz)];
   const headerAction = isList
-    ? <Link className="btn primary" to="/quizzes/ai/new"><Plus size={16} />New AI quiz</Link>
+    ? <Link className="btn primary" to="/quizzes/ai/new"><Plus size={16} />Generate AI quiz</Link>
     : <Link className="btn outline" to="/quizzes/ai"><ArrowLeft size={16} />All AI quizzes</Link>;
 
-  return <div className="aiq">
+  return <div className="aiq" style={{padding:0,margin:0,maxWidth:"none"}}>
     <SectionTitle title={heading[0]} subtitle={heading[1]} action={headerAction} />
     {loading && !isNew && <div className="panel aiq-status" role="status"><i className="spin" aria-hidden="true" /> Loading…</div>}
     
@@ -199,6 +205,7 @@ export default function AIQuizzes() {
         </div>
       </article>)}</div>)}
 
+    {isList&&<section className="panel"><div className="head-actions"><h3>Practice quizzes</h3><Link to="/quizzes/create">Create practice quiz</Link><Link to="/quizzes/attempts">History</Link></div>{practice.items?.map(q=><p key={q.id}><Link to={'/quizzes/'+q.id+'/take'}>{q.title}</Link></p>)}</section>}
     {/* ===== Generator ===== */}
     {isNew && <>
       <form className="panel aiq-form" onSubmit={generate}>
