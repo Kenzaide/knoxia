@@ -138,7 +138,7 @@ export function FlashcardLibrary() {
       <Stat label="Cards mastered" value={known} note={`Of ${plural(cards, 'card')}`} icon={CheckCircle2} tone="green" />
       <Stat label="Still learning" value={cards - known} note={cards - known ? 'Worth another pass' : 'Nothing left to review'} icon={Clock3} tone="orange" />
     </div>
-    {decks.length === 0 ? <Empty icon={Layers} title="No decks yet" text="Create a deck, add a few cards and start studying.">{!creating && <Button icon={Plus} onClick={() => setCreating(true)}>Create deck</Button>}</Empty> :
+    {decks.length === 0 ? <Empty icon={Layers} title="No decks yet" text="Create a deck, add a few cards and start studying."></Empty> :
       <div className="deck-grid">{decks.map((d) => { const pct = masteryPct(d); return <div className="deck-card panel" key={d.id}>
         <div className={`deck-art ${d.tone}`}><Layers size={24} /><span>{plural(d.cards.length, 'card')}</span></div>
         <div className="deck-info"><small>{d.subject || 'No subject'}</small><h3>{d.title}</h3>
@@ -170,8 +170,14 @@ function CardForm({ initial, submitLabel, onSubmit, onCancel }) {
 }
 
 export function DeckEditor() {
+ const {id}=useParams();
+ return <DeckEditorContent key={id}/>;
+}
+function DeckEditorContent() {
   const { id } = useParams(); const nav = useNavigate(); const lib = useDeckLibrary(); useErrorToast(lib.error,'Unable to load flashcards. Please try again.'); const deck = lib.decks.find((d) => d.id === id);
-  const [title, setTitle] = useState(deck ? deck.title : ''); const [subject, setSubject] = useState(deck ? deck.subject : '');
+  const [draft,setDraft]=useState({});
+  const title=draft.title ?? deck?.title ?? ''; const subject=draft.subject ?? deck?.subject ?? '';
+  const setTitle=title=>setDraft(d=>({...d,title})); const setSubject=subject=>setDraft(d=>({...d,subject}));
   const [editing, setEditing] = useState(null); const [dlg, setDlg] = useState(null); // dlg: 'deck' | 'reset' | { card }
   const [detailErr, setDetailErr] = useState('');
   useEffect(() => { if (editing && deck && !deck.cards.some((c) => c.id === editing)) setEditing(null); }, [deck, editing]);
@@ -301,6 +307,6 @@ export function FlashStudy() {
         </span>
       </button>
       <div className="fc-actions">{!flip ? <Btn onClick={() => setFlip(true)}>Reveal answer</Btn> : <div className="friend-buttons"><Btn v="outline" icon={X} onClick={() => mark(false)}>Still learning <kbd>1</kbd></Btn><Btn icon={Check} onClick={() => mark(true)}>I knew it <kbd>2</kbd></Btn></div>}</div>
-      <div className="study-footer"><span>Be honest. It helps you review the right cards.</span><Btn v="outline" onClick={() => nav('/flashcards')}>Exit session</Btn></div>
+      <div className="study-footer"><span>Be honest. It helps you review the right cards.</span><Btn v="outline" onClick={() => nav(`/flashcards/${deck.id}`)}>Exit session</Btn></div>
     </div></>;
 }
