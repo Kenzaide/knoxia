@@ -6,6 +6,7 @@ import { toast, useErrorToast, SUBJECTS, useMaterials } from './materials.jsx';
 import { getFile } from './files.js';
 import { supabase } from './lib/supabase.js';
 import { logEvent } from './data.js';
+import { fnErrorMessage } from './lib/fnError.js';
 import { track } from './progressStore.js'; // study progress (Patch 15)
 import {
   MAX_DECKS, MAX_CARDS, MAX_DECK_TITLE, MAX_FRONT, MAX_BACK,
@@ -60,11 +61,7 @@ export function FlashcardLibrary() {
       const { data, error } = await supabase.functions.invoke('generate-flashcards', {
         body: { text: source.slice(0, 28000), count, materialId: mode === 'material' ? materialId : null },
       });
-      if (error) {
-        let message = error.message;
-        try { if (error.context?.json) message = (await error.context.json()).error || message; } catch { /* no response */ }
-        throw new Error(message);
-      }
+      if (error) throw new Error(await fnErrorMessage(error));
       if (!Array.isArray(data?.cards) || !data.cards.length) throw new Error(data?.error || 'No cards were generated.');
       setGenerated(data.cards);
     } catch (e) { setAiError(e?.message || 'Could not generate flashcards.'); }

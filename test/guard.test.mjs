@@ -42,3 +42,16 @@ test('rateLimit: allows, blocks, and fails closed', async () => {
   let seen; await mod.rateLimit({ rpc: async (_n, a) => { seen = a; return { data: true, error: null }; } }, 'f', json);
   assert.deepEqual(seen, { p_fn: 'f', p_limit: 5, p_window_seconds: 3600 });
 });
+
+test('CORS: wildcard patterns match one hostname label; dev origins stay allowed', () => {
+  env.ALLOWED_ORIGINS = 'https://knoxia.vercel.app, https://knoxia-*.vercel.app';
+  assert.equal(mod.originAllowed('https://knoxia.vercel.app'), true);
+  assert.equal(mod.originAllowed('https://knoxia-git-main-kenzaide.vercel.app'), true);
+  assert.equal(mod.originAllowed('https://other-app.vercel.app'), false);
+  assert.equal(mod.originAllowed('https://knoxia-x.evil.com'), false);
+  assert.equal(mod.originAllowed('https://knoxia-a.b.vercel.app'), false);
+  assert.equal(mod.originAllowed('http://knoxia.vercel.app'), false);
+  assert.equal(mod.originAllowed('http://localhost:5173'), true);
+  assert.equal(mod.originAllowed(null), false);
+  delete env.ALLOWED_ORIGINS;
+});

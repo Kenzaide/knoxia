@@ -5,6 +5,7 @@ import { getFile } from './files.js';
 import { supabase } from './lib/supabase.js';
 import { KnowlAvatar } from './knowl.jsx';
 import { formatDate } from './dates.js';
+import { fnErrorMessage } from './lib/fnError.js';
 import { Select } from './ui.jsx';
 
 const panel = { background: 'var(--surface, #fff)', border: '1px solid #dce5f4', borderRadius: 18, padding: 18 };
@@ -86,11 +87,7 @@ export default function AIStudyCompanion() {
    const { data, error: invokeError } = await supabase.functions.invoke('study-companion', {
     body: { conversationId: id, materialId: materialId || null, sourceText: sourceText.slice(0, 28000), message: question },
    });
-   if (invokeError) {
-    let detail = invokeError.message;
-    try { if (invokeError.context?.json) detail = (await invokeError.context.json()).error || detail; } catch { /* network error */ }
-    throw new Error(detail);
-   }
+   if (invokeError) throw new Error(await fnErrorMessage(invokeError));
    if (!data?.answer || !data?.conversationId) throw new Error(data?.error || 'No answer returned.');
    setMessages([...old, { id: 'sent-' + Date.now(), role: 'user', content: question }, { id: 'answer-' + Date.now(), role: 'assistant', content: data.answer }]);
    if (!id) setId(data.conversationId);

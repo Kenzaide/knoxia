@@ -6,6 +6,7 @@ import { useMaterials, useErrorToast } from './materials.jsx';
 import { getFile } from './files.js';
 import { getSession } from './session.js';
 import { supabase } from './lib/supabase.js';
+import { fnErrorMessage } from './lib/fnError.js';
 import { formatDate, formatDateTime } from './dates.js';
 
 const normalize = (s) => String(s ?? '').normalize('NFKC').toLocaleLowerCase().replace(/[.,!?;:]+$/g, '').replace(/\s+/g, ' ').trim();
@@ -143,11 +144,7 @@ export default function AIQuizzes() {
       const { data, error } = await supabase.functions.invoke('generate-quiz', {
         body: { text: source.slice(0, 28000), materialId: mode === 'material' ? materialId : null, count, difficulty, types },
       });
-      if (error) {
-        let detail = error.message;
-        try { if (error.context?.json) detail = (await error.context.json()).error || detail; } catch { /* network error */ }
-        throw new Error(detail);
-      }
+      if (error) throw new Error(await fnErrorMessage(error));
       if (!Array.isArray(data?.questions) || data.questions.length !== count) throw new Error(data?.error || 'The AI did not return the requested questions.');
       setGenerated(data.questions);
     } catch (e) { setErr(message(e)); } finally { setBusy(false); }

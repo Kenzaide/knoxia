@@ -6,16 +6,19 @@ import { useMaterials, toast } from './materials.jsx';
 import { getFile } from './files.js';
 import { saveReviewer, logEvent } from './data.js';
 import { SavedReviewers } from './pages.jsx';
-import { generateReviewer, reviewerToText, STYLES, MIN_WORDS, MAX_CHARS } from './reviewerGen.js';
+import { reviewerToText, STYLES, MIN_WORDS } from './reviewerGen.js';
+import { supabase } from './lib/supabase.js';
+import { fnErrorMessage } from './lib/fnError.js';
 import { SAMPLE_TEXT } from './samples.js';
 
 /**
- * Create AI Reviewer (Patch 9, demo).
+ * Create AI Reviewer.
  *
- * FRONTEND-ONLY DEMO: the "AI" is the rule-based generator in reviewerGen.js, and the progress steps
- * below are a simulated workflow. The file is really read in the browser, but nothing is sent anywhere.
- * To use a real model, replace the `generateReviewer(...)` call in `generate` and keep the result shape.
+ * The text is extracted in the browser, then sent to the authenticated `generate-reviewer` Supabase Edge
+ * Function (Gemini). There is no silent fallback to the rule-based generator in reviewerGen.js: if the AI
+ * call fails, the real error is shown. Result shape: { sections: [{ id, heading, kind, items }] }.
  */
+const AI_MAX_CHARS = 28000; // the Edge Function accepts 100\u201328,000 characters
 const STEPS = ['Reading your material', 'Finding the key ideas', 'Pulling out terms and definitions', 'Building your reviewer'];
 const STEP_MS = 550;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -30,7 +33,7 @@ async function readMaterial(m) {
     try { d = await (await import('./extract.js')).extractMaterial(blob, m.type); }
     catch { throw new Error("We couldn't read this file. It may be damaged or password protected."); }
     if (d.pdfDoc && d.pdfDoc.destroy) d.pdfDoc.destroy();
-    if (d.scanned || !d.text) throw new Error('No selectable text was found. This looks like a scanned or image-only file, so the demo cannot build a reviewer from it yet.');
+    if (d.scanned || !d.text) throw new Error('No selectable text was found. This looks like a scanned or image-only file, so a reviewer cannot be built from it yet.');
     return { text: d.text, note: d.truncated ? 'This is a very large file, so only the first part was read.' : '' };
   }
   if (SAMPLE_TEXT[m.id]) return { text: SAMPLE_TEXT[m.id], note: 'This sample material has no stored file, so built-in sample text was used.' };
@@ -61,9 +64,9 @@ function Result({ result }) {
   const { stats } = result;
   const facts = [`${stats.words.toLocaleString()} words read`, stats.points && `${stats.points} key points`, stats.definitions && `${stats.definitions} definitions`, stats.questions && `${stats.questions} questions`].filter(Boolean);
   return <div className="rv-result">
-    <div className="rv-head"><span className="rv-demo"><Sparkles size={13} /> Demo reviewer</span><span className="rv-facts">{facts.join(' \u00b7 ')}</span></div>
+    <div className="rv-head"><span className="rv-demo"><Sparkles size={13} /> {result.demo ? 'Demo reviewer' : 'AI reviewer'}</span><span className="rv-facts">{facts.join(' \u00b7 ')}</span></div>
     {result.note && <div className="notice"><AlertCircle size={16} />{result.note}</div>}
-    {result.truncated && <div className="notice"><AlertCircle size={16} />Only the first {MAX_CHARS.toLocaleString()} characters were used.</div>}
+    {result.truncated && <div className="notice"><AlertCircle size={16} />Only the first {AI_MAX_CHARS.toLocaleString()} characters were used.</div>}
     {result.focus.length > 0 && <p className="muted">Extra focus: {result.focus.join(', ')}</p>}
     {result.sections.map((sec) => <Section key={sec.id} sec={sec} />)}
   </div>;
@@ -102,7 +105,7 @@ export default function CreateReviewer() {
   const materialNote = !material ? 'You have no materials yet. Upload one, or paste text instead.'
     : stored === undefined ? 'Checking this material\u2026'
     : stored ? 'KNOXIA will read the original file from secure storage.'
-    : SAMPLE_TEXT[material.id] ? 'Sample material: the demo will use built-in sample text.'
+    : SAMPLE_TEXT[material.id] ? 'Sample material: built-in sample text will be used.'
     : material.fileName ? 'The original file could not be retrieved. Upload it again or paste text instead.'
     : 'This sample material has no file to read. Upload a file or paste text instead.';
 
@@ -114,10 +117,22 @@ export default function CreateReviewer() {
       const src = mode === 'text' ? { text, note: '' } : await readMaterial(material);
       if (!alive()) return;
       await sleep(STEP_MS); if (!alive()) return; setStep(1);
-      const out = generateReviewer({ text: src.text, style, instructions });
-      await sleep(STEP_MS); if (!alive()) return; setStep(2);
-      await sleep(STEP_MS); if (!alive()) return; setStep(3);
-      await sleep(STEP_MS); if (!alive()) return;
+      const total = wordCount(src.text);
+      if (total < MIN_WORDS) throw new Error(`There is not enough text to build a reviewer. Add at least ${MIN_WORDS} words (this has ${total}).`);
+      if (!supabase) throw new Error('Supabase is not configured for this site. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY and redeploy.');
+      const { data, error: fnError } = await supabase.functions.invoke('generate-reviewer', {
+        body: { text: src.text.slice(0, AI_MAX_CHARS), style, instructions: instructions.trim() },
+      });
+      if (!alive()) return;
+      if (fnError) throw new Error(await fnErrorMessage(fnError));
+      if (!Array.isArray(data?.sections) || !data.sections.length) throw new Error(data?.error || 'The AI did not return a reviewer. Please try again.');
+      setStep(3); await sleep(STEP_MS); if (!alive()) return;
+      const count = (kind) => data.sections.filter((s) => s.kind === kind).reduce((t, s) => t + s.items.length, 0);
+      const out = {
+        demo: false, style, truncated: src.text.length > AI_MAX_CHARS, sections: data.sections,
+        focus: instructions.trim() ? [instructions.trim().slice(0, 80)] : [],
+        stats: { words: total, points: count('bullets'), definitions: count('defs'), questions: count('qa') },
+      };
       setResult({ ...out, sig, note: src.note, file: mode === 'text' ? 'Pasted text' : material.name, source: mode, materialId: mode === 'material' ? material.id : null });
       setPhase('done');
     } catch (e) {
@@ -130,7 +145,7 @@ export default function CreateReviewer() {
     const name = title.trim() || shownTitle;
     const id = saveReviewer({
       title: name.slice(0, 120), file: result.file, style: result.style, body: reviewerToText(result, { file: result.file, style: result.style }),
-      generated: { demo: true, at: new Date().toISOString(), source: result.source, materialId: result.materialId, focus: result.focus, stats: result.stats },
+      generated: { demo: !!result.demo, at: new Date().toISOString(), source: result.source, materialId: result.materialId, focus: result.focus, stats: result.stats },
     });
     logEvent(`Reviewer created: ${name.slice(0, 80)}`); toast('Reviewer saved'); nav('/reviewers/' + id, { viewTransition: true });
   };
