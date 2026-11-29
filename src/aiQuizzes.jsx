@@ -158,7 +158,7 @@ export default function AIQuizzes() {
         quiz_id: id, user_id: userId, score, total: questions.length,
         answers: { responses: answers, questions, kind: isRetake ? 'missed' : 'full', fromAttempt: isRetake ? attemptId : null },
       }).select('id').single()));
-      setSubmitted(true);
+      window.dispatchEvent(new Event('knoxia-quiz-saved')); setSubmitted(true);
       nav('/quizzes/ai/' + id + '/results/' + saved.id);
     } catch (e) { setErr('Your attempt was not saved: ' + message(e)); }
     finally { setBusy(false); }
