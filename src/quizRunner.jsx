@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardCheck, Clock3, Flag } from 'lucide-react';
+import { getSession } from './session.js';
 import { ConfirmDialog } from './ui.jsx';
 import { LETTERS, fmtClock, isTF } from './attempts.js';
 
@@ -25,9 +26,12 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export function QuizRunner({ qs, label = 'QUIZ', exitTo = '/dashboard', onFinish, timeLimitSeconds = 0 }) {
   const nav = useNavigate(); const hid = useId(); const total = qs.length;
-  const [i, setI] = useState(0); const [ans, setAns] = useState(() => qs.map(() => null)); const [flags, setFlags] = useState(() => qs.map(() => false));
+  const draftKey='knoxia-quiz-draft:'+getSession()?.user?.id+':'+window.location.pathname;
+  const [draft]=useState(()=>{try{const d=JSON.parse(sessionStorage.getItem(draftKey));return d?.signature===JSON.stringify(qs)?d:null}catch{return null}});
+  const destination=useRef(exitTo);
+  const [i, setI] = useState(draft?.i??0); const [ans, setAns] = useState(() => draft?.ans??qs.map(() => null)); const [flags, setFlags] = useState(() => draft?.flags??qs.map(() => false));
   const [reviewing, setReviewing] = useState(false); const [dlg, setDlg] = useState(null); const [secs, setSecs] = useState(0);
-  const latestAnswers = useRef(ans); latestAnswers.current = ans; const started = useRef(Date.now()); const finished = useRef(false); const reviewHead = useRef(null);
+  const latestAnswers = useRef(ans); latestAnswers.current = ans; const started = useRef(draft?.started??Date.now()); const finished = useRef(false); const reviewHead = useRef(null);
   const q = qs[i]; const last = i === total - 1;
   const answered = ans.filter((x) => x !== null).length; const unanswered = total - answered; const flagged = flags.filter(Boolean).length;
 
@@ -37,18 +41,15 @@ export function QuizRunner({ qs, label = 'QUIZ', exitTo = '/dashboard', onFinish
     const timer = setInterval(() => {
       if (!finished.current && Math.floor((Date.now() - started.current) / 1000) >= timeLimitSeconds) {
         finished.current = true;
+        clearDraft();
         clearInterval(timer);
         onFinish(latestAnswers.current.slice(), {secs:timeLimitSeconds,flagged:0,timedOut:true});
       }
     }, 500);
     return () => clearInterval(timer);
   }, [timeLimitSeconds, onFinish]);
-  // Closing or reloading the tab would lose the answers.
-  useEffect(() => {
-    if (!answered) return undefined;
-    const warn = (e) => { if (!finished.current) { e.preventDefault(); e.returnValue = ''; } };
-    window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
-  }, [answered > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{if(!finished.current)try{sessionStorage.setItem(draftKey,JSON.stringify({signature:JSON.stringify(qs),i,ans,flags,started:started.current}))}catch(e){console.error(e)}},[i,ans,flags,draftKey]);
+  const clearDraft=()=>{try{sessionStorage.removeItem(draftKey)}catch{}};
   // Guard shell links as well as the quiz's own Exit button.
   useEffect(() => {
     if (!answered) return;
@@ -57,7 +58,7 @@ export function QuizRunner({ qs, label = 'QUIZ', exitTo = '/dashboard', onFinish
       if(!link||finished.current||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||link.target==='_blank')return;
       const target=new URL(link.href,window.location.href);
       if(target.origin!==window.location.origin||target.pathname===window.location.pathname)return;
-      if(!window.confirm('Leave this quiz? Your unsaved answers will be lost.')){e.preventDefault();e.stopPropagation();}
+      e.preventDefault();e.stopPropagation();destination.current=target.pathname+target.search+target.hash;setDlg('exit');
     };
     document.addEventListener('click',guard,true);
     return ()=>document.removeEventListener('click',guard,true);
@@ -68,10 +69,10 @@ export function QuizRunner({ qs, label = 'QUIZ', exitTo = '/dashboard', onFinish
   const pick = (k) => setAns((a) => a.map((x, n) => (n === i ? k : x)));
   const flip = () => setFlags((f) => f.map((x, n) => (n === i ? !x : x)));
   const submit = () => {
-    if (finished.current) return; finished.current = true; setDlg(null);
+    if (finished.current) return; finished.current = true; clearDraft(); setDlg(null);
     onFinish(ans.slice(), { secs: Math.round((Date.now() - started.current) / 1000), flagged });
   };
-  const leave = () => { if (answered) setDlg('exit'); else nav(exitTo); };
+  const leave = () => { destination.current=exitTo; if (answered) setDlg('exit'); else nav(exitTo); };
 
   useEffect(() => {
     if (reviewing || dlg) return undefined;
@@ -120,7 +121,7 @@ export function QuizRunner({ qs, label = 'QUIZ', exitTo = '/dashboard', onFinish
         {last ? <Btn icon={ClipboardCheck} onClick={() => setReviewing(true)}>Review &amp; submit</Btn> : <Btn onClick={() => go(i + 1)}>Next</Btn>}</div>
       <div className="qr-foot">{!last && <button type="button" className="link-btn" onClick={() => setReviewing(true)}>Review &amp; submit</button>}<button type="button" className="link-btn" onClick={leave}>Exit quiz</button></div></>}
     {reviewing && <div className="qr-foot"><button type="button" className="link-btn" onClick={leave}>Exit quiz</button></div>}
-    {dlg === 'exit' && <ConfirmDialog title="Leave this quiz?" body={`You have answered ${answered} of ${total} questions. Your answers will be lost.`} confirmLabel="Leave quiz" onCancel={() => setDlg(null)} onConfirm={() => { finished.current = true; nav(exitTo); }} />}
+    {dlg === 'exit' && <ConfirmDialog title="Leave this quiz?" body={`You have answered ${answered} of ${total} questions. Your answers are saved in this tab. You can resume later.`} confirmLabel="Leave quiz" onCancel={() => setDlg(null)} onConfirm={() => { finished.current = true; nav(destination.current); }} />}
     {dlg === 'submit' && <ConfirmDialog icon={ClipboardCheck} title="Submit with unanswered questions?" body={`${plural(unanswered, 'question')} ${unanswered === 1 ? 'is' : 'are'} not answered and will count as incorrect. You can go back and answer ${unanswered === 1 ? 'it' : 'them'} first.`} confirmLabel="Submit anyway" onCancel={() => setDlg(null)} onConfirm={submit} />}
   </div>;
 }
