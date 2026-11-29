@@ -1,32 +1,29 @@
 /* Floating illustrations + soft colour glows behind the app, landing page and sign-in screens (see floatingElements.jsx). */
-.fx{--fx-glow-a:rgba(37,99,235,.12);--fx-glow-b:rgba(22,163,127,.11);--fx-shadow:rgba(37,99,235,.2);pointer-events:none;user-select:none;z-index:-1;overflow:hidden;animation:fx-in 1.1s ease both}
-:root[data-theme="dark"] .fx{--fx-glow-a:rgba(79,131,245,.18);--fx-glow-b:rgba(22,163,127,.13);--fx-shadow:rgba(0,0,0,.45)}
+.fx{--fx-glow-a:rgba(37,99,235,.13);--fx-glow-b:rgba(22,163,127,.12);--fx-glow-c:rgba(128,84,203,.07);--fx-shadow:rgba(37,99,235,.28);pointer-events:none;user-select:none;z-index:-1;overflow:hidden;animation:fx-in 1.1s ease both}
+:root[data-theme="dark"] .fx{--fx-glow-a:rgba(79,131,245,.2);--fx-glow-b:rgba(22,163,127,.14);--fx-glow-c:rgba(128,84,203,.12);--fx-shadow:rgba(0,0,0,.5)}
 
 /* where each layer lives */
-.fx-app{position:fixed;top:0;right:0;bottom:0;left:var(--fx-left,254px);background:radial-gradient(680px 480px at 100% 0,var(--fx-glow-a),transparent 70%),radial-gradient(600px 440px at 0 100%,var(--fx-glow-b),transparent 70%)}
+.fx-app{position:fixed;top:0;right:0;bottom:0;left:var(--fx-left,254px);background:radial-gradient(640px 460px at 96% 4%,var(--fx-glow-a),transparent 70%),radial-gradient(560px 420px at 2% 98%,var(--fx-glow-b),transparent 70%),radial-gradient(420px 320px at 55% 40%,var(--fx-glow-c),transparent 72%)}
 .fx-landing,.fx-auth,.fx-dash{position:absolute;inset:0}
-.fx-landing{background:radial-gradient(780px 560px at 100% 0,var(--fx-glow-a),transparent 70%),radial-gradient(660px 520px at 0 38%,var(--fx-glow-b),transparent 70%),radial-gradient(720px 560px at 100% 74%,var(--fx-glow-a),transparent 70%)}
-.fx-auth{background:radial-gradient(640px 460px at 100% 0,var(--fx-glow-a),transparent 70%),radial-gradient(560px 440px at 0 100%,var(--fx-glow-b),transparent 70%)}
+.fx-landing{background:radial-gradient(760px 560px at 92% 4%,var(--fx-glow-a),transparent 70%),radial-gradient(640px 520px at 4% 36%,var(--fx-glow-b),transparent 70%),radial-gradient(720px 560px at 96% 72%,var(--fx-glow-a),transparent 70%),radial-gradient(600px 480px at 6% 98%,var(--fx-glow-c),transparent 70%)}
+.fx-auth{background:radial-gradient(620px 460px at 90% 8%,var(--fx-glow-a),transparent 70%),radial-gradient(560px 440px at 8% 94%,var(--fx-glow-b),transparent 70%)}
+/* dashboard welcome card: the icons float inside it, behind the text and the owl */
 .fx-dash{background:radial-gradient(420px 300px at 62% 18%,var(--fx-glow-a),transparent 70%),radial-gradient(380px 280px at 84% 96%,var(--fx-glow-b),transparent 70%)}
-/* stickers sit on top of a card and spill past its corners */
-.fx-front{position:absolute;inset:0;z-index:2;overflow:visible;background:none;animation:none}
+.kn-hero{position:relative;isolation:isolate}
+/* hero orbit has no glow and sits in front of the example card */
+.fx-hero{position:absolute;inset:0;z-index:2;overflow:visible;background:none;animation:none}
 
-/* the stacking contexts the layers rely on (a layer sits at z-index -1: above the page background, under the content) */
-.landing,.auth-screen,.not-found,.kn-hero,.landing-cta{position:relative}
-.landing,.auth-screen,.not-found,.kn-hero{isolation:isolate}
+/* the stacking contexts the layers rely on (the layer sits at z-index -1, above the page background but under the content) */
+.landing,.auth-screen,.not-found{position:relative;isolation:isolate}
 .auth-screen,.not-found{overflow:hidden}
-.landing-features{background:color-mix(in srgb,var(--card) 78%,transparent)}
-/* cards let the drifting illustrations show through faintly, so the background reads on every page */
-.main-area :is(.panel,.stat-card,.material-card){background:color-mix(in srgb,var(--card) 80%,transparent)}
+.landing-features{background:color-mix(in srgb,var(--card) 80%,transparent)}
 
 /* one illustration */
 .fx-i{position:absolute;left:var(--fx-x);top:var(--fx-y);width:var(--fx-s);aspect-ratio:1;opacity:var(--fx-o);will-change:transform;transform:translate(-50%,-50%) rotate(var(--fx-r));animation:fx-bob-a var(--fx-dur) ease-in-out var(--fx-delay) infinite}
 .fx-i.b{animation-name:fx-bob-b}
-.fx-i img{display:block;width:100%;height:100%;object-fit:contain;filter:blur(var(--fx-b)) drop-shadow(0 10px 14px var(--fx-shadow))}
-:root[data-theme="dark"] .fx-i img{filter:blur(var(--fx-b)) saturate(.92) brightness(.9) drop-shadow(0 10px 16px var(--fx-shadow))}
-:root[data-theme="dark"] .fx:not(.fx-front) .fx-i{opacity:calc(var(--fx-o) * .8)}
-/* the page's own illustration gets a soft halo */
-.fx-i.lead::before{content:"";position:absolute;inset:-28%;z-index:-1;border-radius:50%;background:radial-gradient(circle,var(--fx-glow-a),transparent 66%)}
+.fx-i img{display:block;width:100%;height:100%;object-fit:contain;filter:blur(var(--fx-b)) drop-shadow(0 16px 20px var(--fx-shadow))}
+:root[data-theme="dark"] .fx-i img{filter:blur(var(--fx-b)) saturate(.92) brightness(.9) drop-shadow(0 16px 22px var(--fx-shadow))}
+:root[data-theme="dark"] .fx:not(.fx-hero) .fx-i{opacity:calc(var(--fx-o) * .78)}
 
 @keyframes fx-in{from{opacity:0}to{opacity:1}}
 @keyframes fx-bob-a{0%,100%{transform:translate(-50%,-50%) translate3d(0,0,0) rotate(var(--fx-r))}50%{transform:translate(-50%,-50%) translate3d(var(--fx-dx),calc(var(--fx-amp) * -1),0) rotate(calc(var(--fx-r) + var(--fx-sway)))}}
@@ -35,11 +32,9 @@
 @media(max-width:1100px){.fx-app{left:var(--fx-left,225px)}}
 @media(max-width:760px){
   .fx-app{left:0}
-  .fx-i{width:calc(var(--fx-s) * .6)}
-  .fx:not(.fx-front) .fx-i:nth-child(n+5){display:none}
-  .fx-app .fx-i.lead{left:84%;top:96px}
-  .fx-app .fx-i{opacity:calc(var(--fx-o) * .7)}
-  .main-area :is(.panel,.stat-card,.material-card){background:color-mix(in srgb,var(--card) 90%,transparent)}
+  .fx-i{width:calc(var(--fx-s) * .62)}
+  .fx:not(.fx-hero) .fx-i:nth-child(n+5){display:none}
+  .fx-app .fx-i{opacity:calc(var(--fx-o) * .6)}
 }
 @media(prefers-reduced-motion:reduce){.fx,.fx-i{animation:none}}
 @media print{.fx{display:none}}
