@@ -10,7 +10,7 @@
  */
 import { useMemo } from 'react';
 import { userData, useUserData } from './storage.js';
-import { useAttempts } from './data.js';
+import { useSyncedAttempts } from './data.js';
 import { useReviewerLibrary } from './reviewerLib.js';
 import { useDeckLibrary, uid } from './flashcards.js';
 import { MAX_SESSIONS, buildProgress } from './progressCalc.js';
@@ -74,7 +74,7 @@ export function useProgressLog() {
 
 /** All study progress, computed from the progress record, the decks and the quiz attempts. */
 export function useStudyProgress() {
-  const log = useProgressLog(); const { items: reviewers } = useReviewerLibrary(); const { decks } = useDeckLibrary(); const [attempts] = useAttempts();
+  const log = useProgressLog(); const { items: reviewers } = useReviewerLibrary(); const { decks } = useDeckLibrary(); const attempts = useSyncedAttempts();
   const today = new Date().toDateString(); // recompute when the day changes
   const data = useMemo(() => buildProgress({ reviewers, records: log.reviewers, sessions: log.sessions, decks, attempts }), [reviewers, log, decks, attempts, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // `decks` and `reviewers` are the summaries from progressCalc.js; the raw saved lists come back as `deckList` and `reviewerList`.
