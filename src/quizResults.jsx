@@ -131,7 +131,7 @@ export function QuizHistory() {
 
   const header = <SectionTitle title="Quiz History" subtitle="Review your previous attempts and see how your scores change." action={<div className="head-actions">
     <Btn v="outline" icon={Trash2} disabled={!rows.length} onClick={() => setDlg('all')}>Clear history</Btn><Btn onClick={() => nav('/quizzes/create')}>Create a quiz</Btn></div>} />;
-  if (!rows.length) return <>{header}<Empty icon={History} title="No attempts yet" text="Take a quiz and your results will be saved here."><Btn onClick={() => nav('/quizzes/create')}>Create a quiz</Btn></Empty></>;
+  if (!rows.length) return <>{header}<Empty icon={History} title="No attempts yet" text="Take a quiz and your results will be saved here."/></>;
 
   return <>{header}
     <div className="qh-toolbar"><label className="qh-pick"><span className="muted">Quiz</span>
