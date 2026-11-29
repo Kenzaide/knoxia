@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { Plus, MessageSquare, Trash2, Send, Pencil, Reply } from 'lucide-react';
 import { UserAvatar } from './profile.jsx';
 import { Button, ConfirmDialog, PageSkeleton, usePending } from './ui.jsx';
-import { toast } from './materials.jsx';
+import { toast, useErrorToast } from './materials.jsx';
 import { SuggestedPeople } from './friends.jsx';
 import { MAX_POST, MAX_COMMENT, MAX_TAGS, REACTIONS, reactionOf, reactionSummary, reactors, commentThreads, timeAgo } from './feedCalc.js';
 import { useFeed, publishPost, removePost, reactToPost, commentOn, changeComment, removeComment } from './feedStore.js';
@@ -123,9 +123,9 @@ function PostCard({ feed, post, onDelete }) {
 }
 
 export default function Feed() {
-  const pending = usePending(); const feed = useFeed(); const [shown, setShown] = useState(PAGE); const [deleting, setDeleting] = useState(null);
+  const pending = usePending(); const feed = useFeed(); useErrorToast(feed.error,'Unable to load the learning feed. Please try again.'); const [shown, setShown] = useState(PAGE); const [deleting, setDeleting] = useState(null);
   if (pending || (!feed.ready && !feed.error)) return <PageSkeleton cards />;
-  if (feed.error) return <div className="notice error" role="alert">Could not load the shared Learning Feed: {feed.error}. Run the shared learning feed SQL migration in Supabase, then refresh.</div>;
+  if (feed.error) return <Button onClick={()=>window.location.reload()}>Try again</Button>;
   const visible = feed.posts.slice(0, shown);
   return <>
     <div className="social-layout"><div className="feed-column">

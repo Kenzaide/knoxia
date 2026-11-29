@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowUpRight, Check, CheckCircle2, Clock3, Layers, Pencil, Play, Plus, RotateCcw, Shuffle, Trash2, X, AlertCircle } from 'lucide-react';
 import { Button, SectionTitle, ConfirmDialog, Select } from './ui.jsx';
-import { toast, SUBJECTS, useMaterials } from './materials.jsx';
+import { toast, useErrorToast, SUBJECTS, useMaterials } from './materials.jsx';
 import { getFile } from './files.js';
 import { supabase } from './lib/supabase.js';
 import { logEvent } from './data.js';
@@ -26,7 +26,7 @@ const subjectOptions = (current) => [...new Set([...SUBJECTS, current].filter(Bo
 
 /* ---------- Library ---------- */
 export function FlashcardLibrary() {
-  const nav = useNavigate(); const lib = useDeckLibrary(); const { decks } = lib;
+  const nav = useNavigate(); const lib = useDeckLibrary(); useErrorToast(lib.error,'Unable to load flashcards. Please try again.'); const { decks } = lib;
   const [creating, setCreating] = useState(false); const [saving, setSaving] = useState(false); const [title, setTitle] = useState(''); const [subject, setSubject] = useState(SUBJECTS[0]); const [err, setErr] = useState('');
   const [del, setDel] = useState(null);
   const { items: materials } = useMaterials();
@@ -38,7 +38,7 @@ export function FlashcardLibrary() {
   const [aiSubject, setAiSubject] = useState(SUBJECTS[0]);
   const [count, setCount] = useState(15);
   const [aiBusy, setAiBusy] = useState(false);
-  const [aiError, setAiError] = useState('');
+  const [aiError, setAiError] = useState(''); useErrorToast(aiError,'Unable to generate or save flashcards. Please try again.');
   const [generated, setGenerated] = useState([]);
   const generateAI = async e => {
     e.preventDefault(); if (aiBusy) return;
@@ -56,6 +56,7 @@ export function FlashcardLibrary() {
         if (extracted.scanned || !source.trim()) throw new Error('No readable text found in this document.');
       }
       if (source.length < 100) throw new Error('Provide at least 100 characters of study content.');
+      if (!supabase) throw new Error('Service unavailable');
       const { data, error } = await supabase.functions.invoke('generate-flashcards', {
         body: { text: source.slice(0, 28000), count, materialId: mode === 'material' ? materialId : null },
       });
@@ -103,8 +104,8 @@ export function FlashcardLibrary() {
   const confirmDelete = () => { const d = del; setDel(null); lib.remove(d.id); logEvent(`Flashcard deck deleted: ${d.title.slice(0, 80)}`); toast('Deck deleted'); };
 
   return <>
-    {lib.error && <div className="notice error" role="alert">{lib.error}</div>}
-    {lib.loading && <p className="muted" role="status">Loading flashcards from Supabase…</p>}
+    
+    {lib.loading && <p className="muted" role="status">Loading flashcards…</p>}
     <SectionTitle title="Flashcards" subtitle="Practice active recall and make knowledge stick." action={<div className="head-actions"><Button variant="outline" icon={Plus} onClick={() => { setCreating((c) => !c); setErr(''); }}>Create deck</Button><Button icon={Layers} onClick={() => { setAiOpen(v => !v); setAiError(''); }}>Generate with AI</Button></div>} />
     {aiOpen && <section className="panel fc-ai-panel" aria-label="AI flashcard generator">
       <h3>Generate flashcards with Gemini</h3><p className="muted">Use an uploaded file or pasted notes. Preview before saving.</p>
@@ -118,12 +119,12 @@ export function FlashcardLibrary() {
         <label className="ufield"><span>Deck title (optional)</span><input maxLength={MAX_DECK_TITLE} value={aiTitle} onChange={e => setAiTitle(e.target.value)} placeholder="e.g. Software Engineering Finals"/></label>
         <label className="ufield"><span>Subject</span><Select value={aiSubject} onChange={e => setAiSubject(e.target.value)}>{SUBJECTS.map(s => <option key={s}>{s}</option>)}</Select></label>
         <label className="ufield"><span>Number of cards</span><Select value={count} onChange={e => { setCount(Number(e.target.value)); setGenerated([]); }}>{[5,10,15,20,30,40].map(n => <option key={n} value={n}>{n} cards</option>)}</Select></label>
-        {aiError && <div className="notice error" role="alert"><AlertCircle size={16}/>{aiError}</div>}
+        
         <div className="form-actions"><Button type="submit" disabled={aiBusy || lib.loading}>{aiBusy ? 'Working…' : 'Generate flashcards'}</Button></div>
       </form>
       {generated.length > 0 && <div className="fc-ai-preview" aria-live="polite"><h3>Preview: {generated.length} cards</h3>
         <ol>{generated.map((card,i) => <li key={i}><strong>{card.front}</strong><p>{card.back}</p></li>)}</ol>
-        <div className="form-actions"><Button variant="outline" onClick={() => setGenerated([])}>Discard</Button><Button disabled={aiBusy} onClick={saveAI}>{aiBusy ? 'Saving…' : 'Save deck to Supabase'}</Button></div>
+        <div className="form-actions"><Button variant="outline" onClick={() => setGenerated([])}>Discard</Button><Button disabled={aiBusy} onClick={saveAI}>{aiBusy ? 'Saving…' : 'Save deck'}</Button></div>
       </div>}
     </section>}
     {creating && <form className="panel fc-create" onSubmit={create} noValidate aria-label="Create a deck">
@@ -169,13 +170,13 @@ function CardForm({ initial, submitLabel, onSubmit, onCancel }) {
 }
 
 export function DeckEditor() {
-  const { id } = useParams(); const nav = useNavigate(); const lib = useDeckLibrary(); const deck = lib.decks.find((d) => d.id === id);
+  const { id } = useParams(); const nav = useNavigate(); const lib = useDeckLibrary(); useErrorToast(lib.error,'Unable to load flashcards. Please try again.'); const deck = lib.decks.find((d) => d.id === id);
   const [title, setTitle] = useState(deck ? deck.title : ''); const [subject, setSubject] = useState(deck ? deck.subject : '');
   const [editing, setEditing] = useState(null); const [dlg, setDlg] = useState(null); // dlg: 'deck' | 'reset' | { card }
   const [detailErr, setDetailErr] = useState('');
   useEffect(() => { if (editing && deck && !deck.cards.some((c) => c.id === editing)) setEditing(null); }, [deck, editing]);
-  if (lib.loading) return <p className="muted" role="status">Loading deck from Supabase…</p>;
-  if (lib.error) return <div className="notice error" role="alert">{lib.error}</div>;
+  if (lib.loading) return <p className="muted" role="status">Loading deck…</p>;
+  if (lib.error) return <Link to="/flashcards">Back to flashcards</Link>;
   if (!deck) return <Empty icon={Layers} title="Deck not found" text="It may have been deleted."><Button onClick={() => nav('/flashcards')}>Back to flashcards</Button></Empty>;
 
   const dirty = cleanDeckTitle(title) !== deck.title || subject !== deck.subject;
@@ -216,7 +217,7 @@ export function DeckEditor() {
 
 /* ---------- Study session ---------- */
 export function FlashStudy() {
-  const { id } = useParams(); const nav = useNavigate(); const lib = useDeckLibrary(); const deck = lib.decks.find((d) => d.id === id);
+  const { id } = useParams(); const nav = useNavigate(); const lib = useDeckLibrary(); useErrorToast(lib.error,'Unable to load flashcards. Please try again.'); const deck = lib.decks.find((d) => d.id === id);
   const [shuffled, setShuffled] = useState(false);
   const [order, setOrder] = useState(() => (deck ? sessionOrder(deck.cards) : []));
   const [i, setI] = useState(0); const [flip, setFlip] = useState(false); const [marks, setMarks] = useState({});
@@ -262,8 +263,8 @@ export function FlashStudy() {
     document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k);
   });
 
-  if (lib.loading) return <p className="muted" role="status">Loading flashcards from Supabase…</p>;
-  if (lib.error) return <div className="notice error" role="alert">{lib.error}</div>;
+  if (lib.loading) return <p className="muted" role="status">Loading flashcards…</p>;
+  if (lib.error) return <Link to="/flashcards">Back to flashcards</Link>;
   if (!deck) return <Empty icon={Layers} title="Deck not found" text="It may have been deleted."><Button onClick={() => nav('/flashcards')}>Back to flashcards</Button></Empty>;
   if (!n && deck.cards.length) return <p className="muted" role="status">Preparing your study session…</p>;
   if (!n) return <Empty icon={Layers} title="This deck has no cards yet" text="Add a few cards, then come back to study."><Button icon={Plus} onClick={() => nav('/flashcards/' + deck.id)}>Add cards</Button></Empty>;
@@ -284,7 +285,7 @@ export function FlashStudy() {
         {missed.length > 0 && <Btn icon={RotateCcw} onClick={() => start(sessionOrder(deck.cards, { shuffled, only: new Set(missed.map(c => c.id)) }))}>Study missed ({missed.length})</Btn>}
         <Btn v={missed.length ? 'outline' : 'primary'} icon={RotateCcw} onClick={() => start(sessionOrder(deck.cards, { shuffled }))}>Study all again</Btn>
         <Btn v="outline" onClick={() => nav('/flashcards')}>Back to library</Btn>
-      </div><p className="muted fc-results-note">Card mastery is saved to your Supabase account. The recall rate above is for this session.</p>
+      </div><p className="muted fc-results-note">Card mastery is saved to your account. The recall rate above is for this session.</p>
     </section></div></>;
   return <><SectionTitle title="Flashcard Study Session" subtitle={deck.title} action={<div className="head-actions">
       <Btn v={shuffled ? 'soft' : 'outline'} icon={Shuffle} aria-pressed={shuffled} onClick={() => start(sessionOrder(deck.cards, { shuffled: !shuffled }), !shuffled)}>{shuffled ? 'Shuffled' : 'Shuffle'}</Btn>

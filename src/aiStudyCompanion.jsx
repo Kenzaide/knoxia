@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Send, Trash2, BookOpen, MessageSquare, Loader2 } from 'lucide-react';
-import { useMaterials } from './materials.jsx';
+import { useMaterials, useErrorToast } from './materials.jsx';
 import { getFile } from './files.js';
 import { supabase } from './lib/supabase.js';
 import { KnowlAvatar } from './knowl.jsx';
@@ -23,7 +23,7 @@ export default function AIStudyCompanion() {
  const [busy, setBusy] = useState(false);
  const [deleteTarget, setDeleteTarget] = useState(null);
  const [loading, setLoading] = useState(true);
- const [error, setError] = useState('');
+ const [error, setError] = useState(''); useErrorToast(error,'Unable to complete your request. Please try again.');
  const [refresh, setRefresh] = useState(0);
  const scroll = useRef(null);
  const current = chats.find((c) => c.id === id);
@@ -101,7 +101,7 @@ export default function AIStudyCompanion() {
  return <>
   <h2 style={{marginBottom:4}}>Ask Knowl</h2>
   <p className="muted" style={{marginBottom:20}}>Your personal learning assistant, ready when you are.</p>
-  {error && <div className="notice error" role="alert">{error}</div>}
+  
   <div className="chat-layout">
    <div className="chat-main panel">
     <div className="chat-header">

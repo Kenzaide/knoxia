@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Sparkles, RotateCcw, CheckCircle2, XCircle, ArrowLeft, Plus, Trash2, Play, BookOpen, Clock3 } from 'lucide-react';
 import { SectionTitle, ConfirmDialog, Select } from './ui.jsx';
-import { useMaterials } from './materials.jsx';
+import { useMaterials, useErrorToast } from './materials.jsx';
 import { getFile } from './files.js';
 import { supabase } from './lib/supabase.js';
 import { formatDate, formatDateTime } from './dates.js';
@@ -41,7 +41,7 @@ export default function AIQuizzes() {
   const [attempt, setAttempt] = useState(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(''); useErrorToast(err,'Unable to complete the quiz action. Please try again.');
   const [mode, setMode] = useState('material');
   const [materialId, setMaterialId] = useState('');
   const [paste, setPaste] = useState('');
@@ -184,7 +184,7 @@ export default function AIQuizzes() {
   return <div className="aiq">
     <SectionTitle title={heading[0]} subtitle={heading[1]} action={headerAction} />
     {loading && !isNew && <div className="panel aiq-status" role="status"><i className="spin" aria-hidden="true" /> Loading…</div>}
-    {err && <div role="alert" className="notice error aiq-alert">{err}</div>}
+    
 
     {/* ===== All AI quizzes ===== */}
     {!loading && isList && (quizzes.length === 0

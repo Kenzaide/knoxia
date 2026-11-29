@@ -5,7 +5,7 @@ import { useUserData } from '../storage.js';
 const convert=r=>({id:r.id,t:r.title,s:r.description,to:r.target_path,read:r.read,remote:true});
 export function useNotifications(){
  const {user}=useAuth();
- const [local,setLocal]=useUserData('knoxia-notes',[]);
+ const [stored,setLocal]=useUserData('knoxia-notes',[]); const local=Array.isArray(stored)?stored.filter(Boolean):[];
  const [remote,setRemote]=useState([]);
  const [error,setError]=useState('');
  const load=useCallback(async()=>{
@@ -16,7 +16,7 @@ export function useNotifications(){
  },[user?.id]);
  useEffect(()=>{
   setRemote([]);load();
-  if(!user?.id)return;
+  if(!user?.id||!supabase)return;
   const timer=setInterval(load,10000);
   const channel=supabase?.channel('knoxia-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'user_id=eq.'+user.id},load).subscribe();
   return()=>{clearInterval(timer);if(channel)supabase.removeChannel(channel);};
@@ -27,7 +27,7 @@ export function useNotifications(){
   const nextById=new Map(next.map(n=>[n.id,n]));
   const changes=remote.filter(n=>nextById.has(n.id)&&nextById.get(n.id).read!==n.read);
   setRemote(prev=>prev.map(n=>nextById.has(n.id)?{...n,read:nextById.get(n.id).read}:n));
-  setLocal(prev=>prev.map(n=>nextById.has(n.id)?{...n,read:nextById.get(n.id).read}:n));
+  setLocal(prev=>(Array.isArray(prev)?prev:[]).filter(n=>n&&nextById.has(n.id)).map(n=>({...n,read:nextById.get(n.id).read})));
   if(supabase&&user?.id)changes.forEach(n=>{
    supabase.from('notifications').update({read:nextById.get(n.id).read}).eq('id',n.id).eq('user_id',user.id).then(({error})=>{if(error){console.error('Notification update failed',error);load();}});
   });

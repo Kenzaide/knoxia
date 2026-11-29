@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, Flame, Gift, Medal, Target, Trophy, Users, Zap } from 'lucide-react';
 import { SectionTitle, Select } from './ui.jsx';
-import { toast } from './materials.jsx';
+import { toast, useErrorToast } from './materials.jsx';
 import { useProfile } from './accounts.js';
 import { useAuth } from './session.js';
 import { supabase } from './lib/supabase.js';
@@ -26,7 +26,7 @@ export function LeaderboardsV2() {
   const { user } = useAuth();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''); useErrorToast(error,'Unable to load rankings. Please try again.');
   const [metric, setMetric] = useState('xp');
   const [scope, setScope] = useState('all');
   const friends = useFriends();
@@ -66,7 +66,7 @@ export function LeaderboardsV2() {
   const mine = ranked.find(p => p.me);
   const higher = mine && ranked[mine.rank - 2];
   return <>
-    <SectionTitle title="Leaderboards" subtitle="Real KNOXIA accounts and quiz results from Supabase." />
+    <SectionTitle title="Leaderboards" subtitle="See how you rank among fellow learners." />
     <div className="gm-controls">
       <label className="field-label" htmlFor="gm-metric">Rank by</label>
       <Select id="gm-metric" className="gm-select" value={metric} onChange={e => setMetric(e.target.value)}>
@@ -81,11 +81,11 @@ export function LeaderboardsV2() {
       </Select>
       <button type="button" className="btn outline" onClick={() => setRefresh(n => n + 1)}>Refresh</button>
     </div>
-    {error && <div className="notice error" role="alert">{error}</div>}
+    
     {loading ? <p className="muted">Loading real rankings…</p> : !error && <>
       <div className="stats-grid compact">
         <Stat icon={Trophy} label="Your rank" value={mine ? `#${mine.rank}` : '—'} note={`of ${ranked.length} students`} tone="orange"/>
-        <Stat icon={Zap} label="Your quiz XP" value={num(mine?.xp)} note="From saved Supabase quiz attempts"/>
+        <Stat icon={Zap} label="Your quiz XP" value={num(mine?.xp)} note="From completed quizzes"/>
         <Stat icon={Target} label="Next position" value={higher ? `${num(Math.max(0, (higher[metric] ?? 0) - (mine[metric] ?? 0)))} ${metric === 'xp' ? 'XP' : metric === 'avg' ? 'pts' : ''}` : 'Top rank'} note={higher ? `Behind ${higher.name}` : 'Keep learning'} tone="green"/>
       </div>
       <div className="panel gm-board">
@@ -100,7 +100,7 @@ export function LeaderboardsV2() {
       {scope === 'friends' && !friends.ready && <p className="muted-sm">Loading friend connections…</p>}
       {scope === 'friends' && friends.error && <p className="muted-sm" role="alert">{friends.error}</p>}
       {scope === 'friends' && friends.ready && friendIds.size === 0 && <p className="muted-sm">You have no connected friends yet. <Link to="/friends?tab=find">Find friends</Link> to compare quiz performance.</p>}
-      <p className="muted-sm gm-note">Only Supabase users appear. Quiz XP = 10 points per completed quiz + 1 per correct answer. Browser-only activities and scores are not included until they are synchronized.</p>
+      <p className="muted-sm gm-note">Quiz XP = 10 points per completed quiz + 1 per correct answer. Rankings reflect synchronized quiz results.</p>
     </>}
   </>;
 }
