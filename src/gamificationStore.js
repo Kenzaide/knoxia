@@ -47,8 +47,8 @@ export function useGamificationSync() {
     if (!fresh.length && level === rec.level) return;
     const now = new Date().toISOString();
     setRaw({ ready: true, level, unlocked: { ...rec.unlocked, ...Object.fromEntries(fresh.map((id) => [id, now])) } });
-    fresh.forEach((id) => { const a = list.find((x) => x.id === id); addNote(me.email, { id: `ach-${id}`, t: `Badge unlocked: ${a.name}`, s: a.desc, to: '/achievements' }); });
-    if (up) addNote(me.email, { id: `level-${level}`, t: `You reached level ${level}`, s: `${data.level.title}. Keep studying to level up again.`, to: '/achievements' });
+    fresh.forEach((id) => { const a = list.find((x) => x.id === id); try { addNote(me.email, { id: `ach-${id}`, t: `Badge unlocked: ${a.name}`, s: a.desc, to: '/achievements' }); } catch(e) { console.error('Badge notification failed',e); } });
+    if (up) try { addNote(me.email, { id: `level-${level}`, t: `You reached level ${level}`, s: `${data.level.title}. Keep studying to level up again.`, to: '/achievements' }); } catch(e) { console.error('Level notification failed',e); }
     toast(up ? `Level ${level}!${fresh.length ? ` +${fresh.length} new badge${fresh.length === 1 ? '' : 's'}` : ''}` : fresh.length === 1 ? `Badge unlocked: ${list.find((x) => x.id === fresh[0]).name}` : `${fresh.length} new badges unlocked`);
   }, [me.email, data.stats, data.level, raw]); // eslint-disable-line react-hooks/exhaustive-deps
 }
