@@ -42,6 +42,16 @@ const SETS = {
     ['shield', 27, 92, 100, -12, 14, 11, 1, 0.5, 2],
     ['crown', 73, 6, 100, 10, 14, 10, 2.6, 0.5, 2],
   ],
+  // inside the dashboard's welcome card: drifts around the owl and the gap beside the text
+  dash: [
+    ['trophy', 55, 24, 104, 12, 12, 9, 0, 0.95, 0],
+    ['bolt', 47, 80, 82, -12, 10, 9.5, 1.1, 0.8, 1],
+    ['book', 93, 16, 112, 8, 12, 11, 0.5, 0.9, 0],
+    ['brain', 70, 88, 104, -8, 12, 10, 1.6, 0.85, 0],
+    ['crown', 4, 88, 80, -10, 10, 10.5, 2, 0.5, 2],
+    ['shield', 98, 82, 96, 10, 12, 11, 0.3, 0.85, 0],
+    ['flashcards', 40, 10, 76, 10, 10, 12, 2.4, 0.45, 2],
+  ],
   // the card in the landing hero: a few illustrations orbiting it, in front
   hero: [
     ['trophy', 96, 4, 128, 12, 14, 8, 0, 1, 0],

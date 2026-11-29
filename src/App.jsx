@@ -287,6 +287,7 @@ function Dashboard() { const go=useGo();
   if(loading) return <DashboardSkeleton/>;
   return <>
     <section className="kn-hero">
+      <FloatingElements variant="dash"/>
       <div className="kn-hero-copy">
         <h1>{greetingFor(hour)}, {firstName}</h1>
         <p className="kn-sub">{items.length} {items.length===1?'material is':'materials are'} ready to study.</p>

@@ -4,9 +4,12 @@
 
 /* where each layer lives */
 .fx-app{position:fixed;top:0;right:0;bottom:0;left:var(--fx-left,254px);background:radial-gradient(640px 460px at 96% 4%,var(--fx-glow-a),transparent 70%),radial-gradient(560px 420px at 2% 98%,var(--fx-glow-b),transparent 70%),radial-gradient(420px 320px at 55% 40%,var(--fx-glow-c),transparent 72%)}
-.fx-landing,.fx-auth{position:absolute;inset:0}
+.fx-landing,.fx-auth,.fx-dash{position:absolute;inset:0}
 .fx-landing{background:radial-gradient(760px 560px at 92% 4%,var(--fx-glow-a),transparent 70%),radial-gradient(640px 520px at 4% 36%,var(--fx-glow-b),transparent 70%),radial-gradient(720px 560px at 96% 72%,var(--fx-glow-a),transparent 70%),radial-gradient(600px 480px at 6% 98%,var(--fx-glow-c),transparent 70%)}
 .fx-auth{background:radial-gradient(620px 460px at 90% 8%,var(--fx-glow-a),transparent 70%),radial-gradient(560px 440px at 8% 94%,var(--fx-glow-b),transparent 70%)}
+/* dashboard welcome card: the icons float inside it, behind the text and the owl */
+.fx-dash{background:radial-gradient(420px 300px at 62% 18%,var(--fx-glow-a),transparent 70%),radial-gradient(380px 280px at 84% 96%,var(--fx-glow-b),transparent 70%)}
+.kn-hero{position:relative;isolation:isolate}
 /* hero orbit has no glow and sits in front of the example card */
 .fx-hero{position:absolute;inset:0;z-index:2;overflow:visible;background:none;animation:none}
 
