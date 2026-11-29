@@ -1,17 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ThemePicker } from './theme.jsx';
 import { Bookmark, FolderInput, Sparkles, Layers, CheckCircle2, Trophy, Crown, Flame, Clock3, Target, Bell, ShieldCheck, Activity, Plus, Trash2, Send, Play, Pause, RotateCcw, Check, Download, Printer, Users, Zap, BookOpen, Medal, ArrowUpRight, ArrowLeft, Lock, CalendarDays, Swords } from 'lucide-react';
 import { toast } from './materials.jsx';
 import { useProfile } from './accounts.js';
-import { ProfileEditor } from './profile.jsx';
 import { QuizRunner } from './quizRunner.jsx'; // the shared quiz runner (Patch 13), used here by Quiz Challenges
 import { ConfirmDialog, PromptDialog } from './ui.jsx';
 import { track, useProgressLog, useStudyProgress } from './progressStore.js'; // study progress (Patch 15)
 import { fmtTime, topicMastery } from './progressCalc.js';
 import { useMyGamification } from './gamificationStore.js'; // XP and levels (Patches 23 and 24)
 import { MAX_TITLE, MAX_FOLDER, cleanTitle, folderOf, folderCounts, resolveFolder, updatedAt, useReviewerLibrary } from './reviewerLib.js';
-import { BANK, CHALLENGES, BOARD, useNotes, useReviewers, useChallenges, usePlan, useSettings, useReports, useLogs, pushLS, logEvent } from './data.js';
+import { BANK, CHALLENGES, BOARD, useNotes, useReviewers, useChallenges, usePlan, useReports, useLogs, pushLS, logEvent } from './data.js';
 import { formatDateTime } from './dates.js';
 
 const Btn = ({ children, v = 'primary', icon: I, ...p }) => <button type="button" className={`btn ${v}`} {...p}>{I && <I size={16} />}<span>{children}</span></button>;
@@ -170,16 +168,6 @@ export function Notifications() {
   return <><Head title="Notifications" sub={`${unread} unread`} action={<Btn v="outline" icon={Check} onClick={() => setItems(a => a.map(x => ({ ...x, read: true })))}>Mark all as read</Btn>} />
     <div className="panel list-panel">{items.map(x => <Row key={x.id} icon={Bell} tone={x.read ? 'blue' : 'orange'} title={x.t} sub={x.s} style={{ cursor: 'pointer' }} onClick={() => { setItems(a => a.map(y => y.id === x.id ? { ...y, read: true } : y)); nav(x.to); }}><span className="row-status">{x.read ? 'Read' : 'New'}</span></Row>)}</div></>;
 }
-export function SettingsPage() {
-  const [s, setS] = useSettings();
-  const [f, setF] = useState(s); const [tab, setTab] = useState('Profile'); const set = (k, v) => setF(x => ({ ...x, [k]: v }));
-  const tog = (k, l) => <label className="check-list" key={k}><span><input type="checkbox" checked={f[k]} onChange={e => set(k, e.target.checked)} /> {l}</span></label>;
-  return <><Head title="Settings" sub="Customize your KNOXIA experience." /><div className="settings-layout"><div className="panel settings-menu">{['Profile', 'Security', 'Preferences'].map(t => <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
-    <div className="panel settings-form">{tab === 'Profile' && <ProfileEditor />}
-      {tab === 'Security' && <><h3>Account security</h3><label className="field-label">Current password</label><input className="field" type="password" /><label className="field-label">New password</label><input className="field" type="password" /><Btn onClick={() => toast('Password update needs a backend')}>Update password</Btn></>}
-      {tab === 'Preferences' && <><h3>Preferences</h3><label className="field-label">Appearance</label><ThemePicker />{tog('notif', 'Email notifications')}{tog('reminders', 'Study reminders')}{tog('pub', 'Public profile')}{tog('board', 'Show me on leaderboards')}<Btn onClick={() => { setS(f); toast('Settings saved'); }}>Save changes</Btn></>}</div></div></>;
-}
-
 /* ---------- Admin ---------- */
 export function Moderation() {
   const [items, setItems] = useReports(); const [tab, setTab] = useState('Pending');

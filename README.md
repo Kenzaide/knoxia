@@ -111,7 +111,7 @@ Supabase injects `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_
 ## Backend setup (Supabase)
 
 1. **Use a development project first** and back it up before applying changes.
-2. **Apply migrations** in `supabase/migrations/` in filename order (SQL editor or CLI). Apply `202611200001_ai_rate_limit.sql` *before* deploying the updated Edge Functions, or they return `503`.
+2. **Apply migrations** in `supabase/migrations/` in filename order (SQL editor or CLI). Apply `202611200001_ai_rate_limit.sql` *before* deploying the updated Edge Functions, or they return `503`. `202611290001_leaderboard_privacy.sql` adds the "Appear on leaderboards" opt-out; until it is applied, that toggle in Settings > Privacy stays disabled and says so.
 3. **Deploy the Edge Functions** from `supabase/functions/` and set the secrets above.
 4. **Set up auth.** Sign-in is Supabase Auth (email + one-time code).
 5. **Grant admin access** by having a trusted operator insert a row into `public.admin_roles`. The UI reads it, but Row Level Security is the real authorization.

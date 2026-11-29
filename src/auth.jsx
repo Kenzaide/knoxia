@@ -158,7 +158,7 @@ export const LEGAL = {
 };
 export function Legal_({ path }) {
   const nav = useNavigate(); const from = useLocation().state?.from || '/login'; const [title, secs] = LEGAL[path];
-  return <Shell wide><div className="auth-card wide legal-doc"><h1>{title}</h1><p className="auth-legal">Effective date: November 29, 2026</p>{secs.map(([h, t]) => <section key={h}><h2>{h}</h2><p>{t}</p></section>)}<div className="auth-switch"><button type="button" className="btn primary" onClick={() => nav(from)}>{from === '/register' ? 'Back to sign up' : 'Back to log in'}</button></div></div></Shell>;
+  return <Shell wide><div className="auth-card wide legal-doc"><h1>{title}</h1><p className="auth-legal">Effective date: November 29, 2026</p>{secs.map(([h, t]) => <section key={h}><h2>{h}</h2><p>{t}</p></section>)}<div className="auth-switch"><button type="button" className="btn primary" onClick={() => nav(from)}>{from === '/register' ? 'Back to sign up' : from === '/' ? 'Back to home' : 'Back to log in'}</button></div></div></Shell>;
 }
 
 export function authPage(path) {

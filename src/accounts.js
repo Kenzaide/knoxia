@@ -15,6 +15,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { supabase } from './lib/supabase.js';
 import { useAuth } from './session.js';
+import { cleanSubjects, MAX_SUBJECTS } from './subjects.js';
 
 const KEY = 'knoxia-accounts';
 
@@ -109,7 +110,7 @@ function freeUsername(base, exceptId) {
   while (findByUsername(u, exceptId)) u = b + (++i);
   return u;
 }
-const blank = { first: '', middle: '', last: '', suffix: '', bio: '', avatar: '', sid: '', school: '', college: '', course: '', year: '', section: '' };
+const blank = { first: '', middle: '', last: '', suffix: '', bio: '', avatar: '', sid: '', school: '', college: '', course: '', year: '', section: '', subjects: [] };
 
 /* ---------- Public API ---------- */
 /**
@@ -160,7 +161,7 @@ export async function authenticate(email, pw) {
   return { ok: true, account: acc };
 }
 
-const EDITABLE = ['first', 'middle', 'last', 'suffix', 'username', 'bio', 'avatar', 'sid', 'school', 'college', 'course', 'year', 'section'];
+const EDITABLE = ['first', 'middle', 'last', 'suffix', 'username', 'bio', 'avatar', 'sid', 'school', 'college', 'course', 'year', 'section', 'subjects'];
 
 /** Returns an error message for an invalid set of profile fields, or '' when fine. */
 export function profileError(v, exceptId) {
@@ -170,6 +171,7 @@ export function profileError(v, exceptId) {
   
   if (String(v.bio || '').length > BIO_MAX) return `Your bio can be up to ${BIO_MAX} characters.`;
   if (v.year && !YEARS.includes(v.year)) return 'Please choose a valid year level.';
+  if (v.subjects != null && (!Array.isArray(v.subjects) || v.subjects.length > MAX_SUBJECTS)) return `You can pick up to ${MAX_SUBJECTS} subjects.`;
   return '';
 }
 
@@ -177,7 +179,7 @@ export function profileError(v, exceptId) {
 export function updateProfile(email, patch) {
   const acc = findByEmail(email) || createDemoAccount(email); // sessions from before accounts existed get a record on first save
   const next = { ...acc };
-  EDITABLE.forEach((k) => { if (k in patch) next[k] = typeof patch[k] === 'string' && k !== 'avatar' ? patch[k].trim() : patch[k]; });
+  EDITABLE.forEach((k) => { if (k in patch) next[k] = k === 'subjects' ? cleanSubjects(patch[k]) : typeof patch[k] === 'string' && k !== 'avatar' ? patch[k].trim() : patch[k]; });
   const error = profileError(next, acc.id);
   if (error) return { error };
   next.updatedAt = Date.now();
@@ -219,7 +221,7 @@ export async function saveAuthenticatedProfile(patch) {
   if (!supabase) return {error:'Supabase is not configured.'};
   const {data:{user},error:authError} = await supabase.auth.getUser();
   if (authError || !user) return {error:'Please sign in again.'};
-  const details = Object.fromEntries(EDITABLE.filter(k=>k in patch && k !== 'username').map(k=>[k,patch[k]]));
+  const details = Object.fromEntries(EDITABLE.filter(k=>k in patch && k !== 'username').map(k=>[k,k==='subjects'?cleanSubjects(patch[k]):patch[k]]));
   const username = String(patch.username || '').trim();
   const display_name = [patch.first,patch.last,patch.suffix].filter(Boolean).join(' ');
   const {error:profileError} = await supabase.from('profiles').update({username,display_name}).eq('id',user.id).select('id').single();

@@ -69,7 +69,8 @@ export const logEvent = (t) => pushLS('knoxia-logs', { id: String(Date.now()), t
 /* ---------- App state: one named hook per saved collection ---------- */
 export const KEYS = { notes: 'knoxia-notes', reviewers: 'knoxia-reviewers', attempts: 'knoxia-attempts', rooms: 'knoxia-rooms', challenges: 'knoxia-challenges', plan: 'knoxia-plan', settings: 'knoxia-settings', reports: 'knoxia-reports', logs: 'knoxia-logs' };
 export const PLAN = [{ id: 'a', title: 'Machine Learning review', date: '2026-11-16', done: false }, { id: 'b', title: 'Automata Theory practice', date: '2026-11-17', done: false }, { id: 'c', title: 'Computer Architecture notes', date: '2026-11-18', done: true }];
-export const SETTINGS_DEFAULT = { notif: true, reminders: true, pub: true, board: true };
+// Only `reminders` is read. The old `notif`, `pub` and `board` flags did nothing and are gone (privacy now lives in Settings > Privacy).
+export const SETTINGS_DEFAULT = { reminders: true };
 const NONE = [];
 export const useNotes = useNotifications;
 export const useReviewers = () => useUserData(KEYS.reviewers, NONE);

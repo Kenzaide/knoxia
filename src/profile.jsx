@@ -5,6 +5,7 @@ import { useProfile, saveAuthenticatedProfile, profileError, YEARS, BIO_MAX } fr
 import { fileToAvatar, AVATAR_ACCEPT } from './avatar.js';
 import { toast } from './materials.jsx';
 import { Select } from './ui.jsx';
+import { SubjectPicker } from './subjectPicker.jsx';
 
 /** The signed-in person's picture, or their initials when they have not uploaded one. Pass `profile` to show someone else. */
 export function UserAvatar({ size = 'md', online = false, profile }) {
@@ -14,8 +15,11 @@ export function UserAvatar({ size = 'md', online = false, profile }) {
 
 const memberSince = (t) => (t ? new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
 const Field = ({ label, optional, hint, children }) => <label className="afield"><span className="field-label">{label}{optional && <em> (optional)</em>}</span>{children}{hint && <small className="field-hint">{hint}</small>}</label>;
-const FIELDS = ['first', 'middle', 'last', 'suffix', 'username', 'bio', 'sid', 'school', 'college', 'course', 'year', 'section', 'avatar'];
-const pick = (p) => Object.fromEntries(FIELDS.map((k) => [k, p[k] || '']));
+const TEXT_FIELDS = ['first', 'middle', 'last', 'suffix', 'username', 'bio', 'sid', 'school', 'college', 'course', 'year', 'section', 'avatar'];
+const FIELDS = [...TEXT_FIELDS, 'subjects'];
+/** Every editable profile field, filled from a profile. Anything that saves a profile should start from this so it never wipes the fields it did not touch. */
+export const profileFields = (p) => ({ ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, p[k] || ''])), subjects: Array.isArray(p.subjects) ? p.subjects : [] });
+const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Edit your own profile: photo, name, username, bio and academic details. Used in Settings > Profile. */
 export function ProfileEditor() {
@@ -25,9 +29,9 @@ export function ProfileEditor() {
 }
 
 function ProfileForm({ p }) {
-  const base = pick(p); const [f, setF] = useState(base); const [err, setErr] = useState(''); const [photoErr, setPhotoErr] = useState(''); const [busy, setBusy] = useState(false); const file = useRef(null);
+  const base = profileFields(p); const [f, setF] = useState(base); const [err, setErr] = useState(''); const [photoErr, setPhotoErr] = useState(''); const [busy, setBusy] = useState(false); const file = useRef(null);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const dirty = FIELDS.some((k) => f[k] !== base[k]);
+  const dirty = FIELDS.some((k) => !sameValue(f[k], base[k]));
   const preview = { ...p, avatar: f.avatar, initials: ((f.first[0] || '') + (f.last[0] || f.first[1] || '')).toUpperCase() || p.initials };
 
   const choose = async (e) => {
@@ -57,7 +61,7 @@ function ProfileForm({ p }) {
     </div>
 
     <fieldset><legend>Personal information</legend>
-      <div className="form-grid">
+      <div className="form-grid name-row">
         <Field label="First name"><input className="field" required autoComplete="given-name" value={f.first} onChange={set('first')} /></Field>
         <Field label="Middle name" optional><input className="field" autoComplete="additional-name" value={f.middle} onChange={set('middle')} /></Field>
         <Field label="Last name"><input className="field" required autoComplete="family-name" value={f.last} onChange={set('last')} /></Field>
@@ -75,6 +79,7 @@ function ProfileForm({ p }) {
         <Field label="Year level"><Select value={f.year} onChange={set('year')}><option value="">Not set</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</Select></Field>
         <Field label="Section" optional><input className="field" value={f.section} onChange={set('section')} /></Field>
       </div>
+      <SubjectPicker value={f.subjects} onChange={(subjects) => setF((x) => ({ ...x, subjects }))} />
     </fieldset>
 
     <fieldset><legend>Account information</legend>
@@ -110,7 +115,7 @@ export function ProfileHeader({ p, mine, action }) {
 
 /** Academic and account details. Private details (student ID, email) only show on your own profile. */
 export function ProfileDetails({ p, mine }) {
-  const rows = [['University / School', p.school], ['College / Department', p.college], ['Course / Program', p.course], ['Year level', p.year], ['Section', p.section],
+  const rows = [['University / School', p.school], ['College / Department', p.college], ['Course / Program', p.course], ['Year level', p.year], ['Section', p.section], ['Subjects', Array.isArray(p.subjects) ? p.subjects.join(', ') : ''],
     ...(mine ? [['Student ID', p.sid], ['Email', p.email]] : []), ['Member since', memberSince(p.createdAt)]].filter(([, v]) => v);
   const incomplete = mine && isProfileIncomplete(p);
   return <div className="panel profile-details">

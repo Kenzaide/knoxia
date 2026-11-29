@@ -1,0 +1,32 @@
+/* Landing page: mobile menu, real-link buttons, example card, footer links. Loaded after index.css so it wins ties. */
+.landing-nav{position:relative;z-index:30}
+.landing-menu-btn{display:none;width:44px;height:44px;place-items:center;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text)}
+.landing-menu-btn:focus-visible,.landing-menu a:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.landing-menu{display:none}
+
+/* The three CTAs are real links now (they used to be buttons with click handlers, so no href, no open-in-new-tab). */
+.landing .btn{text-decoration:none}
+.hero-buttons>a.btn{font-size:13px;gap:8px}
+.hero-buttons>a.btn.primary{color:#fff}
+.landing-cta>.btn{flex:none}
+
+/* Example card: clearly a sample, not anyone's dashboard. */
+.shot{margin:0}
+.shot-top b{flex:1;min-width:0;font-size:var(--t-md)}
+.shot-tag{flex:none;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink,var(--blue));background:var(--accent-soft,var(--tint));border-radius:999px;padding:3px 9px}
+.shot-row small{overflow-wrap:anywhere}
+.shot-note{font-size:var(--t-sm);color:var(--muted);border-top:1px solid var(--divider);padding-top:var(--s-3)}
+
+.landing-footer-links{display:flex;align-items:center;gap:var(--s-4);flex-wrap:wrap}
+.landing-footer-links a{font-size:12px;color:var(--muted-3,var(--muted))}
+.landing-footer-links a:hover{color:var(--blue);text-decoration:underline}
+
+@media(max-width:760px){
+  .landing-nav-right{gap:8px}
+  .landing-nav-right .ln-desktop{display:none}
+  .landing-menu-btn{display:grid}
+  .landing-menu{display:flex;flex-direction:column;gap:2px;position:absolute;top:calc(100% - 4px);left:12px;right:12px;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 40px #0f1b3326}
+  .landing-menu a:not(.btn){display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:9px;font-size:15px;color:var(--text)}
+  .landing-menu a:not(.btn):hover{background:var(--soft)}
+  .landing-menu .btn{width:100%;min-height:44px;margin-top:6px}
+}

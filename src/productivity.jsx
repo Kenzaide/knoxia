@@ -1,10 +1,12 @@
 /** Phase 6: browser-local productivity screens. Reuses the existing KNOXIA design tokens and stores. */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Edit3, Plus, Trash2, Target, Sparkles, BookOpen, X, ListTodo, Settings2 } from 'lucide-react';
 import { usePlan, useNotes, useSettings } from './data.js';
 import { useProfile } from './accounts.js';
 import { ProfileEditor } from './profile.jsx';
+import { PrivacySettings } from './privacySettings.jsx';
+import { AccountSettings } from './accountSettings.jsx';
 import { ThemePicker } from './theme.jsx';
 import { useStudyProgress } from './progressStore.js';
 import { useMyGamification } from './gamificationStore.js';
@@ -87,16 +89,14 @@ export function Notifications() {
 
 const SETTINGS_TABS=['Profile','Privacy','Notifications','Appearance','Dashboard','Account'];
 export function SettingsPage() {
-  const [settings,setSettings]=useSettings();const [params]=useSearchParams();const [tab,setTab]=useState(()=>SETTINGS_TABS.find(t=>t.toLowerCase()===(params.get('tab')||'').toLowerCase())||'Profile');const [draft,setDraft]=useState(settings);const [layout,setLayout]=useUserData('knoxia-dashboard-layout',{showTasks:true,showActions:true});
-  useEffect(()=>setDraft(settings),[settings]);
-  const toggle=(key,label)=> <label className="phase6-setting" key={key}><span>{label}</span><input type="checkbox" checked={draft[key]!==false} onChange={e=>setDraft(s=>({...s,[key]:e.target.checked}))}/></label>;
+  const [settings,setSettings]=useSettings();const [params]=useSearchParams();const [tab,setTab]=useState(()=>SETTINGS_TABS.find(t=>t.toLowerCase()===(params.get('tab')||'').toLowerCase())||'Profile');const [layout,setLayout]=useUserData('knoxia-dashboard-layout',{showTasks:true,showActions:true});
   return <><Section title="Settings" subtitle="Make KNOXIA work the way you study."/><div className="settings-layout"><div className="panel settings-menu">{SETTINGS_TABS.map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="panel settings-form">
     {tab==='Profile'&&<ProfileEditor/>}
-    {tab==='Privacy'&&<><h3>Privacy & visibility</h3><p className="muted">These preferences are stored in your browser. Server-side privacy controls will be added with the backend.</p>{toggle('pub','Public profile')}{toggle('board','Appear on leaderboards')}{button('Save privacy preferences',()=>{setSettings(draft);toast('Privacy preferences saved');},Check)}</>}
-    {tab==='Notifications'&&<><h3>Notification preferences</h3>{toggle('notif','Enable notification preferences')}{toggle('reminders','Show study task reminders')}{button('Save preferences',()=>{setSettings(draft);toast('Notification preferences saved');},Check)}<p className="muted-sm">Email and push delivery are not connected yet.</p></>}
+    {tab==='Privacy'&&<PrivacySettings/>}
+    {tab==='Notifications'&&<><h3>Notification preferences</h3><p className="muted">Changes save as soon as you make them.</p><label className="phase6-setting"><span><b>Show study task reminders</b><small>Lists tasks that are due or overdue at the top of your Notifications page.</small></span><input type="checkbox" checked={settings.reminders!==false} onChange={e=>{setSettings(s=>({...s,reminders:e.target.checked}));toast(e.target.checked?'Task reminders on':'Task reminders off');}}/></label><p className="muted-sm" style={{marginTop:12}}>Email and push delivery are not connected yet.</p></>}
     {tab==='Appearance'&&<><h3>Appearance</h3><p className="muted">Choose a theme for the entire app. System follows your device automatically.</p><ThemePicker/></>}
     {tab==='Dashboard'&&<><h3>Dashboard cards</h3><p className="muted">Choose which sections appear on your home dashboard.</p>{[['showTasks','Upcoming tasks'],['showActions','Quick actions']].map(([key,label])=><label className="phase6-setting" key={key}><span>{label}</span><input type="checkbox" checked={layout[key]!==false} onChange={e=>setLayout(s=>({...s,[key]:e.target.checked}))}/></label>)}</>}
-    {tab==='Account'&&<><h3>Account settings</h3><p className="muted">Your account is currently stored in this browser. Profile changes are available in the Profile tab.</p><p className="muted-sm">Password recovery, changing email, and account deletion require the backend account service. No simulated password change is offered here.</p></>}
+    {tab==='Account'&&<AccountSettings/>}
   </div></div></>;
 }
 

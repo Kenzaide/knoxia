@@ -1,0 +1,27 @@
+/* Settings and onboarding additions. Loaded after profile.css and index.css. */
+
+/* First, middle, last name and suffix share one row. It drops to two per row only where the panel is too narrow for four
+   (about 761-1000px wide, where the sidebar takes space, and 560px and below). Inputs line up on their bottom edge
+   so a label that wraps ("Middle name (optional)") never pushes one input lower than the others. */
+.form-grid.name-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,.8fr);align-items:end}
+@media(min-width:761px) and (max-width:1000px){.form-grid.name-row{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.form-grid.name-row{grid-template-columns:1fr 1fr}}
+
+/* Subjects picker (Onboarding and Settings > Profile) */
+.subject-picker{display:grid;gap:var(--s-2);margin-top:var(--s-3)}
+.subject-picker .field-label{margin:0}
+.subject-picker .subject-chips{margin:0}
+.subject-chips label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.subject-chips label:has(input:checked),.subject-chips label.on{background:var(--tint);border-color:var(--blue);color:var(--blue);font-weight:600}
+.subject-chips label:has(input:focus-visible){outline:2px solid var(--focus-ring);outline-offset:2px}
+.subject-chips input{accent-color:var(--blue)}
+.subject-add{display:flex;gap:var(--s-2);align-items:center}
+.subject-add .field{flex:1;min-width:0;margin:0}
+.subject-add .btn{margin:0;flex:none}
+.auth-card .subject-add .btn{width:auto;margin:0}
+
+/* A toggle row with a one-line explanation under its label */
+.phase6-setting>span{display:grid;gap:2px;min-width:0}
+.phase6-setting small{color:var(--muted);font-size:12px;font-weight:400}
+.phase6-setting input:disabled{opacity:.5;cursor:not-allowed}
+.privacy-form legend .muted-sm{font-weight:600;margin-left:6px}

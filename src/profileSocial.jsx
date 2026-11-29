@@ -1,18 +1,17 @@
 /**
  * Public profile screens (Patch 19): the sections under a profile's header. Learning activity, achievements and
  * shared materials follow the person's visibility setting; their posts are public (the feed is public).
- * On your own profile you also choose who sees them and which materials to share. Rules: profileCalc.js, data: profileStore.js.
+ * Who sees them, and which materials you share, is changed in Settings > Privacy (privacySettings.jsx). Rules: profileCalc.js, data: profileStore.js.
  */
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Flame, Medal, Lock, Clock3, FileText, Share2, Zap, Target, Layers, Users, BookOpen, Trophy } from 'lucide-react';
-import { toast, fmtDate } from './materials.jsx';
+import { fmtDate } from './materials.jsx';
 import { useRelation } from './friendsStore.js';
 import { fmtTime } from './progressCalc.js';
 import { reactionSummary, timeAgo } from './feedCalc.js';
-import { VISIBILITY, MAX_SHARED, canSee, recentEvents } from './profileCalc.js';
-import { usePersonActivity, useMySocial } from './profileStore.js';
-import { useMaterials } from './materials.jsx';
+import { canSee, recentEvents } from './profileCalc.js';
+import { usePersonActivity } from './profileStore.js';
 import { BADGE_ICONS } from './badgeIcons.js';
 
 const ICONS = BADGE_ICONS;
@@ -58,22 +57,8 @@ function Activity({ progress, name, mine }) {
 
 function Shared({ items, mine, name }) {
   return <section className="panel"><h3>Shared materials</h3>
-    {items.length === 0 ? <p className="muted">{mine ? 'You have not shared any materials yet. Pick some below.' : `${name} has not shared any materials.`}</p>
+    {items.length === 0 ? <p className="muted">{mine ? <>You have not shared any materials yet. <Link className="link-btn" to="/settings?tab=privacy">Choose some in Settings</Link>.</> : `${name} has not shared any materials.`}</p>
       : <ul className="profile-materials">{items.map((m) => <li key={m.id}><span className="stat-icon"><FileText size={16} /></span><div><b>{m.name}</b><small>{[m.type, m.subject, m.uploaded ? fmtDate(m.uploaded) : ''].filter(Boolean).join(' · ')}</small>{m.desc && <small>{m.desc}</small>}</div></li>)}</ul>}
-  </section>;
-}
-
-/** Your own privacy choices and the materials you share. */
-function Privacy() {
-  const { social, setVisibility, toggleShare } = useMySocial(); const lib = useMaterials(); const hint = VISIBILITY.find((o) => o.key === social.visibility).hint;
-  return <section className="panel profile-privacy"><h3>Privacy and sharing</h3>
-    <p className="field-label" id="vis-label">Who can see my learning activity, achievements and shared materials</p>
-    <div className="segmented" role="radiogroup" aria-labelledby="vis-label">{VISIBILITY.map((o) => <button type="button" key={o.key} role="radio" aria-checked={social.visibility === o.key} className={social.visibility === o.key ? 'selected' : ''}
-      onClick={() => { setVisibility(o.key); toast(`Visible to: ${o.label.toLowerCase()}`); }}>{o.label}</button>)}</div>
-    <p className="muted-sm">{hint} Your posts on the Learning Feed are always public.</p>
-    <p className="field-label" style={{ marginTop: 14 }}>Materials on my profile <span className="muted-sm">{social.shared.length} of {MAX_SHARED} shared</span></p>
-    {lib.items.length === 0 ? <p className="muted">You have no materials yet.</p>
-      : <ul className="profile-share-list">{lib.items.map((m) => <li key={m.id}><label><input type="checkbox" checked={social.shared.includes(m.id)} onChange={() => { const out = toggleShare(m.id); if (out.error) toast(out.error); }} /> <span>{m.name}</span></label><small>{m.type}</small></li>)}</ul>}
   </section>;
 }
 
@@ -88,7 +73,7 @@ export function ProfileSocial({ p, person, mine }) {
   if (sample) return <div className="profile-social"><div className="notice" role="note"><span>{name} is a sample classmate for trying out the app, so there is no study activity to show.</span></div><RecentPosts posts={data.posts} name={name} /></div>;
   const allowed = canSee(data.social.visibility, mine ? 'self' : rel); const s = data.stats;
   return <div className="profile-social">
-    {mine && <div className="notice" role="note"><Share2 size={16} /><span>{data.social.visibility === 'everyone' ? 'Everyone' : data.social.visibility === 'friends' ? 'Your friends' : 'Only you'} can see the sections below. Change it under Privacy and sharing.</span></div>}
+    {mine && <div className="notice" role="note"><Share2 size={16} /><span>{data.social.visibility === 'everyone' ? 'Everyone' : data.social.visibility === 'friends' ? 'Your friends' : 'Only you'} can see the sections below. <Link className="link-btn" to="/settings?tab=privacy">Change this in Settings &gt; Privacy</Link>.</span></div>}
     {allowed ? <>
       <div className="stats-grid compact">
         <Stat label="Study streak" value={`${s.streakCurrent} ${s.streakCurrent === 1 ? 'day' : 'days'}`} note={`Best: ${s.streakBest}`} icon={Flame} tone="green" />
@@ -99,7 +84,6 @@ export function ProfileSocial({ p, person, mine }) {
       <Shared items={data.shared} mine={mine} name={name} />
     </> : <Locked name={name} visibility={data.social.visibility} />}
     <RecentPosts posts={data.posts} name={name} mine={mine} />
-    {mine && <Privacy />}
   </div>;
 }
 
