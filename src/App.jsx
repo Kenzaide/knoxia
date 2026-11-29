@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Routes, Route, NavLink, Link, Navigate, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { useMaterials, toast, colorOf, fmtSize, fmtDate, SUBJECTS, MAX_MB, MAX_BATCH, validateFile, fileExt, parseTags } from './materials.jsx';
 import { saveFile, getFile, hashFile, newId } from './files.js';
-import { uploadMaterial, materialDownloadUrl } from './lib/learningApi.js';
+import { uploadMaterial, materialDownloadUrl, listMaterials } from './lib/learningApi.js';
 import { ReviewerEditor, SavedReviewers, Challenges, ChallengePlay, Leaderboards, Analytics, Planner, Notifications, Moderation, Logs } from './pages.jsx';
 import { useNotes, usePlan } from './data.js';
 import { authPage } from './auth.jsx';
@@ -248,7 +248,10 @@ const TIPS=[
 ];
 const greetingFor=h=>h<5?'Still up':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
 function Dashboard() { const go=useGo();
-  const {items}=useMaterials(); const loading=usePending(); const {firstName}=useProfile(); const pr=useStudyProgress();
+  const {items:localItems}=useMaterials(); const loading=usePending(); const {firstName}=useProfile(); const pr=useStudyProgress();
+  const [remote,setRemote]=useState(null); const [materialError,setMaterialError]=useState(false);
+  useEffect(()=>{let active=true; listMaterials().then(rows=>{if(active)setRemote(rows)}).catch(()=>{if(active)setMaterialError(true)});return()=>{active=false}},[]);
+  const items=(remote||[]).map(m=>({...localItems.find(x=>x.id===m.id),id:m.id,name:m.title,type:({'application/pdf':'PDF','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'DOCX','application/vnd.openxmlformats-officedocument.presentationml.presentation':'PPTX'})[m.mime_type]||'File',uploaded:m.created_at,subject:localItems.find(x=>x.id===m.id)?.subject||'Study material'}));
   const [said,setSaid]=useState(null); const [clicks,setClicks]=useState(0); const [focusing,setFocusing]=useState(false);
   const focus=useGlobalFocus();
   const hour=new Date().getHours(); const night=hour>=22||hour<5;
@@ -271,12 +274,12 @@ function Dashboard() { const go=useGo();
     setSaid(reactions[clicks%4]); setClicks(c=>c+1);
   };
   const shown=focusing?{pose:'study',text:"Let's focus. I'll keep you company."}:(said||resting);
-  if(loading) return <DashboardSkeleton/>;
+  if(loading || (remote===null&&!materialError)) return <DashboardSkeleton/>;
   return <>
     <section className="kn-hero">
       <div className="kn-hero-copy">
         <h1>{greetingFor(hour)}, {firstName}</h1>
-        <p className="kn-sub">{items.length} {items.length===1?'material is':'materials are'} ready to study.</p>
+        <p className="kn-sub">{materialError?'Unable to load materials.':`${items.length} ${items.length===1?'material is':'materials are'} ready to study.`}</p>
         <div className="kn-goal"><div className="kn-goal-top"><b>Today's goal</b><span>{goal.done} of {goal.total} min{focus?.active ? ` · Focus ${Math.floor(focus.elapsed/60)}:${String(focus.elapsed%60).padStart(2,'0')}` : ''}</span></div><div className="goal-progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Daily goal"><span style={{width:pct+'%'}}/></div></div>
         <div className="kn-actions">
           <button type="button" className="btn primary" onClick={()=>focus?.active?focus.finish():focus?.start()} onMouseEnter={()=>setFocusing(true)} onMouseLeave={()=>setFocusing(false)} onFocus={()=>setFocusing(true)} onBlur={()=>setFocusing(false)}><Zap size={16}/><span>{focus?.active?`Finish focus (${Math.floor(focus.elapsed/60)}:${String(focus.elapsed%60).padStart(2,'0')})`:'Start a focus session'}</span></button>
@@ -291,7 +294,7 @@ function Dashboard() { const go=useGo();
     <div className="kn-grid">
       <section className="panel"><SectionTitle title="Continue studying" subtitle="Your latest uploads." action={<NavLink viewTransition to="/materials">View all</NavLink>}/>
         {items.slice(0,3).map(m=><div className="continue-item" key={m.id}><div className={`file-tile ${m.color||colorOf(m.type)}`}><FileText size={20}/></div><div className="continue-info"><b>{m.name}</b><small>{m.subject} · Uploaded {fmtDate(m.uploaded)}</small></div><button className="round-arrow" aria-label={`Open ${m.name}`} onClick={()=>go('/materials/'+m.id)}><ArrowUpRight size={18}/></button></div>)}
-        {items.length===0&&<div className="empty-state"><FolderOpen size={32}/><b>No materials yet</b><p>Upload your first file to get started.</p></div>}
+        {items.length===0&&<div className="empty-state"><FolderOpen size={32}/><b>{materialError?'Materials unavailable':'No materials yet'}</b><p>{materialError?'Refresh to try again.':'Upload your first file to get started.'}</p></div>}
       </section>
       <section className="panel"><SectionTitle title="This week" action={<NavLink viewTransition to="/progress">Details</NavLink>}/>
         {[[Flame,'orange',`${streak} ${streak===1?'day':'days'}`,live?`Study streak. Best is ${pr.streak.best}.`:'Start studying to build your streak.'],[Target,'green',pr.quizzes.avg===null?'—':pr.quizzes.avg+'%',pr.quizzes.avg===null?'No quiz attempts yet.':`Quiz average over ${pr.quizzes.taken} ${pr.quizzes.taken===1?'attempt':'attempts'}.`],[Clock3,'blue',live?fmtTime(pr.week.reduce((t,d)=>t+d.secs,0))||'0m':'0m',live?'Studied in the last 7 days.':'No study sessions yet.']].map(([I,tone,v,l])=><div className="kn-stat" key={l}><div className={`activity-dot ${tone}`}><I size={18}/></div><div><b>{v}</b><small>{l}</small></div></div>)}
