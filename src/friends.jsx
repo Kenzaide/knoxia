@@ -66,7 +66,7 @@ function PersonRow({ person, note, children }) {
   </li>;
 }
 
-const TABS = [['friends', 'All friends'], ['requests', 'Requests'], ['sent', 'Sent'], ['find', 'Find people']];
+const TABS = [['friends', 'All friends', Users], ['requests', 'Requests', UserPlus], ['sent', 'Sent', Clock3], ['find', 'Find people', Search]];
 
 export function Friends() {
   const f = useFriends(); const [params, setParams] = useSearchParams();
@@ -89,10 +89,10 @@ export function Friends() {
   const typed = normalizeQuery(query);
 
   return <>
-    <SectionTitle title="Friends" subtitle="Build your learning circle and grow together." action={<Button icon={UserPlus} onClick={() => setTab('find')}>Find friends</Button>} />
-    <div className="tabs fr-tabs">{TABS.map(([k, label]) => <button type="button" key={k} className={tab === k ? 'active' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>
-      {label}{k !== 'find' && counts[k] > 0 && <span className={`fr-count${k === 'requests' ? ' alert' : ''}`}>{counts[k]}</span>}
-    </button>)}</div>
+    <SectionTitle title="Friends" subtitle="Build your learning circle and grow together." />
+    <nav className="hub-tabs segmented" aria-label="Friends sections">{TABS.map(([k, label, Icon]) => <button type="button" key={k} className={tab === k ? 'selected' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>
+      <Icon size={16}/>{label}{k !== 'find' && counts[k] > 0 && <span className={`fr-count${k === 'requests' ? ' alert' : ''}`}>{counts[k]}</span>}
+    </button>)}</nav>
 
     {tab === 'friends' && (f.friends.length === 0
       ? <div className="empty-state"><Users size={32} /><b>No friends yet</b><p>Find classmates to study with. Friends show up here once they accept your request.</p></div>
@@ -116,16 +116,16 @@ export function Friends() {
 
     {tab === 'sent' && <div className="panel fr-panel">
       <h3>Requests you sent</h3>
-      {f.outgoing.length === 0 ? <p className="muted" role="status">You have no pending requests. <button type="button" className="link-btn" onClick={() => setTab('find')}>Find people</button></p>
+      {f.outgoing.length === 0 ? <p className="muted" role="status">You have no pending requests.</p>
         : <ul className="fr-list">{f.outgoing.map(({ person, id, since }) => <PersonRow key={id} person={person} note={`Sent on ${fmtDate(since)}. Waiting for a reply.`}><FriendAction person={person} /></PersonRow>)}</ul>}
     </div>}
 
     {tab === 'find' && <div className="panel fr-panel">
-      <h3>Find people</h3>
+      <h3>Discover classmates</h3>
       <div className="toolbar"><div className="search-field"><Search size={16} /><input ref={finder} type="search" aria-label="Search for people" placeholder="Search by name or username" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" /></div></div>
       {typed.length === 0 && <>
         <p className="fr-sub">Suggested for you</p>
-        {suggestions.length === 0 ? <p className="muted" role="status">There is no one new to add right now. Ask a classmate to create a KNOXIA account, or sign in as another account in a second tab to try requests between two people.</p>
+        {suggestions.length === 0 ? <p className="muted" role="status">There is no one new to add right now. Check back later.</p>
           : <ul className="fr-list">{suggestions.map((p) => <PersonRow key={p.id} person={p}><FriendAction person={p} /></PersonRow>)}</ul>}
       </>}
       {typed.length > 0 && typed.length < MIN_QUERY && <p className="muted" role="status">Type at least {MIN_QUERY} characters.</p>}
@@ -139,14 +139,13 @@ export function Friends() {
   </>;
 }
 
-/** "People to connect with" card on the Learning Feed. The list is picked once, so a row stays put after you press Add. */
+/** "People to connect with" card on the Learning Feed. Recompute whenever the directory or friendships change. */
 export function SuggestedPeople({ limit = 3 }) {
-  const f = useFriends(); const ids = useRef(null);
-  if (ids.current === null && f.ready) ids.current = suggestPeople(f.people, f.records, f.meId, limit).map((p) => p.id);
-  const list = (ids.current || []).map((id) => f.people.find((p) => p.id === id)).filter(Boolean);
+  const f = useFriends();
+  const list = useMemo(() => suggestPeople(f.people, f.records, f.meId, limit), [f.people, f.records, f.meId, limit]);
   return <div className="panel community-card"><h3>People to connect with</h3>
-    {list.length === 0 && <p className="muted-sm">No suggestions right now.</p>}
-    {list.map((p) => <div className="friend-row" key={p.id}><UserAvatar profile={p} /><div><b>{p.displayName}</b><small>@{p.username}</small></div><FriendAction person={p} compact /></div>)}
+    {!f.ready ? <PageSkeleton/> : f.error ? <p className="muted-sm">Unable to load suggestions.</p> : list.length === 0 && <p className="muted-sm">No suggestions right now.</p>}
+    {f.ready && !f.error && list.map((p) => <div className="friend-row" key={p.id}><UserAvatar profile={p} /><div><b>{p.displayName}</b><small>@{p.username}</small></div><FriendAction person={p} compact /></div>)}
     <Link to="/friends?tab=find">Find more friends <ArrowUpRight size={16} /></Link>
   </div>;
 }

@@ -65,43 +65,46 @@ export function useFriendships() {
   return records;
 }
 /** Everyone who can be found and added: registered accounts (verified or demo) plus the sample people. */
-export function usePeople() {
+function usePeopleState() {
   const { user } = useAuth();
-  const [people, setPeople] = useState([]);
+  const [directory, setDirectory] = useState({uid:null,people:[],ready:false,error:''});
+  const uid=user?.id||null;
+  const current=directory.uid===uid?directory:{people:[],ready:false,error:''};
   useEffect(() => {
     let active = true;
-    setPeople([]);
-    if (!supabase || !user?.id) return () => { active = false; };
+    setDirectory({uid,people:[],ready:false,error:''});
+    if (!supabase || !uid) return () => { active = false; };
     supabase.from('profiles').select('id,username')
       .neq('id', user.id).order('username', { ascending: true }).then(({ data, error }) => {
         if (!active) return;
-        if (error) { console.error('Could not load KNOXIA users:', error.message); return; }
-        setPeople((data || []).filter(p => p.username).map(p => ({
+        if (error) { setDirectory({uid,people:[],ready:true,error:'Could not load people.'}); return; }
+        setDirectory({uid,ready:true,error:'',people:(data || []).filter(p => p.username).map(p => ({
           id: p.id, username: p.username,
           displayName: p.username, fullName: p.username,
           initials: p.username.slice(0, 2).toUpperCase(),
           avatar: '', academic: '', createdAt: 0,
           sample: false,
-        })));
+        }))});
       });
     return () => { active = false; };
   }, [user?.id]);
-  return people;
+  return current;
 }
+export function usePeople(){return usePeopleState().people;}
 
 /** Everything the Friends screens need for the signed-in person. */
 export function useFriends() {
-  const me = useProfile(); const records = useFriendships(); const people = usePeople();
+  const me = useProfile(); const records = useFriendships(); const directory = usePeopleState(); const people = directory.people;
   const { user } = useAuth();
   return useMemo(() => {
     const byId = new Map(people.map((p) => [p.id, p]));
     const currentId = user?.id || me.id;
     const join = (list) => list.map((x) => ({ ...x, person: byId.get(x.otherId) })).filter((x) => x.person); // skips people who no longer exist
     return {
-      me, meId: currentId, ready: !!currentId && loaded, error: loadError, records, people,
+      me, meId: currentId, ready: !!currentId && loaded && directory.ready, error: loadError || directory.error, records, people,
       friends: join(friendsOf(records, currentId)), incoming: join(incomingOf(records, currentId)), outgoing: join(outgoingOf(records, currentId)),
     };
-  }, [me, records, people, user?.id]);
+  }, [me, records, people, user?.id, directory.ready, directory.error]);
 }
 
 /** How the signed-in person stands with one other person, plus the request record between them, if any. */
