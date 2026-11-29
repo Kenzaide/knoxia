@@ -1,6 +1,6 @@
 /** Phase 6: browser-local productivity screens. Reuses the existing KNOXIA design tokens and stores. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Edit3, Plus, Trash2, Target, Sparkles, BookOpen, X, ListTodo, Settings2 } from 'lucide-react';
 import { usePlan, useNotes, useSettings } from './data.js';
 import { useProfile } from './accounts.js';
@@ -85,11 +85,12 @@ export function Notifications() {
     <p className="muted-sm" style={{marginTop:12}}>Reminders appear in-app when a task is due or overdue. Background push and email delivery require a backend.</p></>;
 }
 
+const SETTINGS_TABS=['Profile','Privacy','Notifications','Appearance','Dashboard','Account'];
 export function SettingsPage() {
-  const [settings,setSettings]=useSettings();const [tab,setTab]=useState('Profile');const [draft,setDraft]=useState(settings);const [layout,setLayout]=useUserData('knoxia-dashboard-layout',{showTasks:true,showActions:true});
+  const [settings,setSettings]=useSettings();const [params]=useSearchParams();const [tab,setTab]=useState(()=>SETTINGS_TABS.find(t=>t.toLowerCase()===(params.get('tab')||'').toLowerCase())||'Profile');const [draft,setDraft]=useState(settings);const [layout,setLayout]=useUserData('knoxia-dashboard-layout',{showTasks:true,showActions:true});
   useEffect(()=>setDraft(settings),[settings]);
   const toggle=(key,label)=> <label className="phase6-setting" key={key}><span>{label}</span><input type="checkbox" checked={draft[key]!==false} onChange={e=>setDraft(s=>({...s,[key]:e.target.checked}))}/></label>;
-  return <><Section title="Settings" subtitle="Make KNOXIA work the way you study."/><div className="settings-layout"><div className="panel settings-menu">{['Profile','Privacy','Notifications','Appearance','Dashboard','Account'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="panel settings-form">
+  return <><Section title="Settings" subtitle="Make KNOXIA work the way you study."/><div className="settings-layout"><div className="panel settings-menu">{SETTINGS_TABS.map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="panel settings-form">
     {tab==='Profile'&&<ProfileEditor/>}
     {tab==='Privacy'&&<><h3>Privacy & visibility</h3><p className="muted">These preferences are stored in your browser. Server-side privacy controls will be added with the backend.</p>{toggle('pub','Public profile')}{toggle('board','Appear on leaderboards')}{button('Save privacy preferences',()=>{setSettings(draft);toast('Privacy preferences saved');},Check)}</>}
     {tab==='Notifications'&&<><h3>Notification preferences</h3>{toggle('notif','Enable notification preferences')}{toggle('reminders','Show study task reminders')}{button('Save preferences',()=>{setSettings(draft);toast('Notification preferences saved');},Check)}<p className="muted-sm">Email and push delivery are not connected yet.</p></>}

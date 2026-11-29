@@ -97,11 +97,14 @@ function ProfileForm({ p }) {
 }
 
 /** Top card of a profile page. `mine` shows an Edit button; otherwise `action` (e.g. Add friend). */
+export const isProfileIncomplete = (p) => !p.school || !p.course || !p.year;
+
 export function ProfileHeader({ p, mine, action }) {
+  const incomplete = mine && isProfileIncomplete(p);
   return <div className="panel profile-cover">
     <div className="profile-avatar"><UserAvatar size="xl" profile={p} /></div>
     <div className="profile-info"><h1>{p.displayName}</h1><p>@{p.username}{p.academic ? ` · ${p.academic}` : ''}</p>{p.bio && <span>{p.bio}</span>}</div>
-    {mine ? <NavLink to="/settings" className="btn outline">Edit profile</NavLink> : action}
+    {mine ? <NavLink to="/settings?tab=profile" className={`btn ${incomplete ? 'primary' : 'outline'}`}>{incomplete ? 'Complete profile' : 'Edit profile'}</NavLink> : action}
   </div>;
 }
 
@@ -109,10 +112,10 @@ export function ProfileHeader({ p, mine, action }) {
 export function ProfileDetails({ p, mine }) {
   const rows = [['University / School', p.school], ['College / Department', p.college], ['Course / Program', p.course], ['Year level', p.year], ['Section', p.section],
     ...(mine ? [['Student ID', p.sid], ['Email', p.email]] : []), ['Member since', memberSince(p.createdAt)]].filter(([, v]) => v);
-  const incomplete = mine && (!p.school || !p.course || !p.year);
+  const incomplete = mine && isProfileIncomplete(p);
   return <div className="panel profile-details">
     <h3>About</h3>
-    {incomplete && <div className="notice" role="note"><Info size={16} /><span>Add your academic details so classmates can find you. <NavLink to="/settings">Complete your profile</NavLink></span></div>}
+    {incomplete && <div className="notice" role="note"><Info size={16} /><span>Add your academic details so classmates can find you.</span></div>}
     {rows.length ? <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> : <p className="muted">No details shared yet.</p>}
   </div>;
 }

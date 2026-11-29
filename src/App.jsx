@@ -57,7 +57,7 @@ import {
   Clock3, Flame, Target, CheckCircle2, CircleHelp, LogOut, Moon, Sun, Send,
   Paperclip, Play, Bookmark, Download, Filter, SlidersHorizontal, Zap, Star,
   LockKeyhole, Mail, Eye, EyeOff, Home, GraduationCap, Activity, Trash2,
-  Pencil, UsersRound, Crown, CalendarCheck, CircleUserRound, AlertCircle, TrendingUp
+  Pencil, UsersRound, Crown, CalendarCheck, AlertCircle, TrendingUp
 } from 'lucide-react';
 
 const navGroups = [
@@ -129,7 +129,7 @@ function useMedia(query) {
   useEffect(()=>{ if(!window.matchMedia)return; const mq=window.matchMedia(query); const f=()=>setMatch(mq.matches); f(); mq.addEventListener('change',f); return()=>mq.removeEventListener('change',f); },[query]);
   return match;
 }
-// The profile card at the bottom of the sidebar: the card itself links to the profile, the three dots open the account menu.
+// The only account/profile control in the app shell: the card links to the profile, the three dots open Settings and Log out.
 function AccountMenu({admin,me,close,onLogout}) {
   const [open,setOpen]=useState(false); const wrap=useRef(null); const btn=useRef(null); const menu=useRef(null); const {pathname}=useLocation();
   useEffect(()=>{setOpen(false)},[pathname]);
@@ -156,7 +156,6 @@ function AccountMenu({admin,me,close,onLogout}) {
     :<NavLink viewTransition to="/profile" onClick={close} className={({isActive})=>`side-user-link${isActive?' active':''}`} aria-label={`View your profile, ${me.displayName}`}><UserAvatar online/>{text}</NavLink>}
     <button ref={btn} type="button" className="side-user-more" aria-label="Account menu" aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu" onClick={()=>setOpen(o=>!o)}><MoreHorizontal size={18}/></button>
     {open&&<div id="account-menu" ref={menu} className="side-user-menu" role="menu" aria-label="Account" onKeyDown={onKey}>
-      {!admin&&<Link role="menuitem" to="/profile" onClick={pick}><CircleUserRound size={17}/>View profile</Link>}
       <Link role="menuitem" to="/settings" onClick={pick}><Settings size={17}/>Settings</Link>
       <div role="separator" className="menu-sep"/>
       <button role="menuitem" type="button" className="danger" onClick={()=>{setOpen(false);onLogout()}}><LogOut size={17}/>Log out</button>
@@ -225,7 +224,7 @@ function NotificationBell() {
   </div>;
 }
 function Topbar({admin=false,menuOpen=false,onMenu}) {
-  return <header className="topbar"><div className="top-left"><button type="button" className="menu-btn" aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="app-sidebar" onClick={onMenu}><Menu size={20}/></button><TopSearch admin={admin}/></div><div className="top-actions"><Clock/><ThemeToggle/><NotificationBell/><div className="top-divider"/>{admin?<Avatar initials="AD" size="sm"/>:<NavLink viewTransition to="/profile" className="top-avatar" aria-label="View your profile"><UserAvatar size="sm"/></NavLink>}</div></header>;
+  return <header className="topbar"><div className="top-left"><button type="button" className="menu-btn" aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="app-sidebar" onClick={onMenu}><Menu size={20}/></button><TopSearch admin={admin}/></div><div className="top-actions"><Clock/><NotificationBell/></div></header>;
 }
 function Shell({children,admin=false}) {
   const {user}=useAuth();
