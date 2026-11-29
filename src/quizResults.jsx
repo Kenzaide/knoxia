@@ -1,7 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, CheckCircle2, Clock3, History, ListChecks, MinusCircle, RotateCcw, Target, Trash2, TrendingDown, TrendingUp, XCircle } from 'lucide-react';
 import { ConfirmDialog, SectionTitle, Select } from './ui.jsx';
+import { supabase } from './lib/supabase.js';
+import { persistPracticeAttempt } from './lib/learningApi.js';
+import { getSession } from './session.js';
 import { toast } from './materials.jsx';
 import { useProfile } from './accounts.js';
 import { KEYS, logEvent, pushLS } from './data.js';
@@ -29,10 +32,12 @@ const STATUS = { correct: ['active', 'Correct'], wrong: ['wrong', 'Incorrect'], 
 /** Saves a finished attempt and opens its results. `extra` is anything beyond the basics (e.g. kind: 'missed'). */
 export function saveAttempt({ questions, ans, secs, title, quizId = '', extra = {} }, me) {
   const a = {
-    id: String(Date.now()), n: questions.length, ans, score: ans.filter((x, i) => x === questions[i].answer).length, date: new Date().toISOString(),
+    id: crypto.randomUUID(), n: questions.length, ans, score: ans.filter((x, i) => x === questions[i].answer).length, date: new Date().toISOString(),
     quizId, title, questions, ...(typeof secs === 'number' ? { secs } : {}), ...extra,
   };
   pushLS(KEYS.attempts, a); logEvent(`Quiz submitted by ${me.displayName}: ${title.slice(0, 80)}`);
+  const uid=getSession()?.user?.id;
+  if(uid)persistPracticeAttempt(a,uid).catch(e=>{console.error(e);toast('Result saved on this device. Unable to sync online.','error');});
   return a.id;
 }
 
@@ -117,6 +122,9 @@ const PAGE = 10;
 const SORTS = [['new', 'Newest first'], ['old', 'Oldest first'], ['high', 'Highest score'], ['low', 'Lowest score']];
 
 export function QuizHistory() {
+  const [remote,setRemote]=useState([]);
+  const [remoteError,setRemoteError]=useState(false);
+  useEffect(()=>{let active=true;const uid=getSession()?.user?.id;if(uid&&supabase)supabase.from('quiz_attempts').select('id,quiz_id,score,total,answers,created_at,quizzes(title)').eq('user_id',uid).order('created_at',{ascending:false}).then(({data,error})=>{if(active){setRemoteError(!!error);setRemote((data||[]).filter(a=>!a.answers?.localAttemptId))}});return()=>{active=false}},[]);
   const nav = useNavigate(); const hist = useAttemptHistory();
   const [pick, setPick] = useState('all'); const [sort, setSort] = useState('new'); const [limit, setLimit] = useState(PAGE); const [dlg, setDlg] = useState(null);
   const rows = useMemo(() => hist.items.map((a) => ({ a, pct: pctOf(a), title: attemptTitle(a), at: timeOf(a) })), [hist.items]);
@@ -131,9 +139,10 @@ export function QuizHistory() {
 
   const header = <SectionTitle title="Quiz History" subtitle="Review your previous attempts and see how your scores change." action={<div className="head-actions">
     <Btn v="outline" icon={Trash2} disabled={!rows.length} onClick={() => setDlg('all')}>Clear history</Btn><Btn onClick={() => nav('/quizzes/create')}>Create a quiz</Btn></div>} />;
-  if (!rows.length) return <>{header}<Empty icon={History} title="No attempts yet" text="Take a quiz and your results will be saved here."/></>;
+  const remotePanel=<section className="panel"><h3>AI quiz attempts</h3>{remoteError?<p>Unable to load online attempts.</p>:remote.length?remote.map(a=><div className="generic-row" key={a.id}><div><b>{a.quizzes?.title||'AI quiz'}</b><small>{a.score} / {a.total} · {when(a.created_at)}</small></div><Link to={'/quizzes/ai/'+a.quiz_id+'/results/'+a.id}>Review</Link></div>):<p>No AI quiz attempts yet.</p>}</section>;
+  if (!rows.length) return <>{header}{remotePanel}<Empty icon={History} title="No attempts yet" text="Take a quiz and your results will be saved here."/></>;
 
-  return <>{header}
+  return <>{header}{remotePanel}
     <div className="qh-toolbar"><label className="qh-pick"><span className="muted">Quiz</span>
       <Select value={key} onChange={change(setPick)}><option value="all">All quizzes ({rows.length})</option>{titles.map((t) => <option key={t} value={t}>{t} ({rows.filter((r) => r.title === t).length})</option>)}</Select></label>
       <label className="qh-pick"><span className="muted">Sort</span><Select value={sort} onChange={change(setSort)}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label></div>

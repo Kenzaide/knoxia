@@ -62,7 +62,7 @@ export function QuizCreate() {
   };
 
   return <>
-    <SectionTitle title="Create Quiz" subtitle="Check your understanding with a practice quiz." action={<div className="head-actions"><Btn v="outline" icon={HistoryIcon} onClick={() => nav('/quizzes/attempts')}>History</Btn></div>} />
+    <SectionTitle title="Create Quiz" subtitle="Check your understanding with a practice quiz." />
     <div className="builder-layout"><form className="panel builder-form" onSubmit={create} noValidate>
       <div className="segmented qz-mode" role="group" aria-label="How to make the quiz">{[['reviewer', 'From a reviewer'], ['manual', 'Write my own'], ['sample', 'Sample quiz']].map(([k, l]) => <button type="button" key={k} className={mode === k ? 'selected' : ''} aria-pressed={mode === k} onClick={() => switchMode(k)}>{l}</button>)}</div>
       {mode === 'reviewer' && (sorted.length === 0 ? <Empty icon={Sparkles} title="No reviewers yet" text="Build a reviewer first and the quiz can use its definitions and key points."><Btn icon={Sparkles} onClick={() => nav('/reviewers/create')}>Create a reviewer</Btn></Empty> : <>
@@ -90,7 +90,7 @@ export function QuizCreate() {
     {lib.items.length > 0 && <div className="panel list-panel" style={{ marginTop: 17 }}><div className="list-head"><h3>Your quizzes ({lib.items.length})</h3></div>
       <div className="qz-list">{lib.items.map((q) => <div className="qz-row" key={q.id}><div><b>{q.title}</b><small>{plural(q.questions.length, 'question')} · {sourceLabel(q)} · updated {when(q.updated || q.created)}</small></div>
         <div className="qz-row-tools"><Btn v="soft" icon={Play} disabled={!q.questions.length} onClick={() => nav(`/quizzes/${q.id}/take`)}>Take</Btn><Btn v="outline" icon={Pencil} onClick={() => nav(`/quizzes/${q.id}/edit`)}>Edit</Btn><button type="button" className="plain-icon" aria-label={`Delete ${q.title}`} onClick={() => setDel(q)}><Trash2 size={16} /></button></div></div>)}</div></div>}
-    <RecentAttempts />
+
     {del && <ConfirmDialog icon={Trash2} title={`Delete “${del.title}”?`} body="This removes the quiz and its questions. Your past results are kept." confirmLabel="Delete" onCancel={() => setDel(null)} onConfirm={() => { lib.remove(del.id); logEvent(`Quiz deleted: ${del.title.slice(0, 80)}`); setDel(null); toast('Quiz deleted'); }} />}
   </>;
 }
@@ -175,5 +175,5 @@ export function QuizTake() {
     const attemptId = saveAttempt({ questions: quiz.questions, ans, secs: meta.secs, title: quiz.title, quizId: quiz.quizId }, me);
     nav('/quizzes/attempts/' + attemptId, { replace: true }); // Back should not return to a finished quiz
   };
-  return <><SectionTitle title="Take Quiz" subtitle={quiz.title} /><QuizRunner key={id} qs={qs} label="PRACTICE QUIZ" exitTo={saved ? '/quizzes/create' : '/dashboard'} onFinish={finish} /></>;
+  return <><SectionTitle title="Take Quiz" subtitle={quiz.title} /><QuizRunner key={id} qs={qs} label="PRACTICE QUIZ" exitTo={saved ? '/quizzes/ai' : '/dashboard'} onFinish={finish} /></>;
 }

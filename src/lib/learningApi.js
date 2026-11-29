@@ -169,3 +169,18 @@ export async function sendRoomMessage(roomId, body) {
     room_id: roomId, author_id: uid, body: String(body).trim(),
   }).select().single());
 }
+
+async function stableQuizId(value){
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))).slice(0,16);
+ bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ const h=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+export async function persistPracticeAttempt(a,expectedUser){
+ const uid=await userId();
+ if(uid!==expectedUser)throw new Error('Account changed');
+ const quizId=await stableQuizId(uid+':practice:'+ (a.quizId||a.id));
+ const attemptId=await stableQuizId(uid+':attempt:'+a.id);
+ unwrap(await client().from('quizzes').upsert({id:quizId,owner_id:uid,title:a.title,questions:a.questions},{onConflict:'id'}));
+ unwrap(await client().from('quiz_attempts').upsert({id:attemptId,quiz_id:quizId,user_id:uid,score:a.score,total:a.n,created_at:a.date,answers:{responses:a.ans,questions:a.questions,kind:a.kind||'full',localAttemptId:a.id}},{onConflict:'id',ignoreDuplicates:true}));
+}

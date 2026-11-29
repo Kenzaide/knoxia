@@ -1,3 +1,5 @@
+import { useAttempts } from './data.js';
+import { persistPracticeAttempt } from './lib/learningApi.js';
 import React, { useEffect, useMemo, useRef, useState, useCallback, useLayoutEffect, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { Routes, Route, NavLink, Link, Navigate, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
@@ -228,6 +230,15 @@ function Topbar({admin=false,menuOpen=false,onMenu}) {
   return <header className="topbar"><div className="top-left"><button type="button" className="menu-btn" aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="app-sidebar" onClick={onMenu}><Menu size={20}/></button><TopSearch admin={admin}/></div><div className="top-actions"><Clock/><NotificationBell/></div></header>;
 }
 function Shell({children,admin=false}) {
+ const [attemptsForSync]=useAttempts();
+ const syncUser=useAuth().user?.id;
+ useEffect(()=>{
+  if(!syncUser||admin)return;
+  let active=true,busy=false;
+  const sync=async()=>{if(busy||!active)return;busy=true;try{for(const a of attemptsForSync||[]){if(!active)break;if(a?.id&&a.questions?.length&&Array.isArray(a.ans))await persistPracticeAttempt(a,syncUser);}}catch(e){console.error('Quiz synchronization pending',e)}finally{busy=false}};
+  void sync();const timer=setInterval(sync,60000);window.addEventListener('online',sync);
+  return()=>{active=false;clearInterval(timer);window.removeEventListener('online',sync)};
+ },[syncUser,admin,attemptsForSync]);
   const {user}=useAuth();
   useGamificationSync(); // announces new badges and level-ups (Patches 23 and 24)
   const [open,setOpen]=useState(false); const {pathname}=useLocation(); const isMobile=useMedia('(max-width: 760px)'); const wasOpen=useRef(false);
