@@ -34,7 +34,7 @@ const fmtDateTime = formatDateTime;
 
 export default function AIQuizzes() {
   const nav = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { id, attemptId } = useParams();
   const { items: materials } = useMaterials();
   const [quizzes, setQuizzes] = useState([]);
@@ -45,7 +45,11 @@ export default function AIQuizzes() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(''); useErrorToast(err,'Unable to complete the quiz action. Please try again.');
   const [mode, setMode] = useState('material');
-  const [materialId, setMaterialId] = useState('');
+  const [materialId, setMaterialId] = useState(() => new URLSearchParams(search).get('material') || '');
+  useEffect(() => {
+    const selected = new URLSearchParams(search).get('material');
+    if (selected) { setMode('material'); setMaterialId(selected); }
+  }, [search]);
   const [paste, setPaste] = useState('');
   const [title, setTitle] = useState('');
   const [count, setCount] = useState(10);
