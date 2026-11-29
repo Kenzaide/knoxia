@@ -169,3 +169,28 @@ export async function sendRoomMessage(roomId, body) {
     room_id: roomId, author_id: uid, body: String(body).trim(),
   }).select().single());
 }
+
+/** Stable IDs make historical manual attempt imports safe to retry. */
+async function stableId(value) {
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))).slice(0,16);
+ bytes[6]=(bytes[6]&15)|80; bytes[8]=(bytes[8]&63)|128;
+ const h=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-');
+}
+export async function syncManualAttempts(attempts, expectedUser) {
+ const uid=await userId(); if(uid!==expectedUser) throw new Error('Account changed.');
+ const existing=unwrap(await client().from('quiz_attempts').select('id,quiz_id,score,total,answers,created_at').eq('user_id',uid));
+ const imported=new Set(existing.map(r=>r.answers?.localAttemptId).filter(Boolean));
+ for(const a of attempts) {
+  if(!a?.id||!a.quizId||a.kind==='missed'||!Array.isArray(a.questions)||!a.questions.length||imported.has(a.id)) continue;
+  // Earlier versions may already have saved an unmarked attempt. Avoid ambiguous duplicates.
+  if(existing.some(r=>r.quiz_id===a.quizId&&r.score===a.score&&r.total===a.n&&Math.abs(Date.parse(r.created_at)-Date.parse(a.date))<120000)) continue;
+  const quizId=await stableId(uid+':manual-quiz:'+a.quizId);
+  const id=await stableId(uid+':manual-attempt:'+a.id);
+  if(await userId()!==uid) throw new Error('Account changed.');
+  await saveQuiz({id:quizId,title:a.title||'Practice quiz',questions:a.questions});
+  const score=a.questions.reduce((n,q,i)=>n+Number(a.ans?.[i]!=null&&a.ans[i]===q.answer),0);
+  unwrap(await client().from('quiz_attempts').upsert({id,quiz_id:quizId,user_id:uid,score,total:a.questions.length,answers:{localAttemptId:a.id,kind:'full',responses:a.ans,questions:a.questions},created_at:a.date},{onConflict:'id',ignoreDuplicates:true}));
+ }
+ return unwrap(await client().from('quiz_attempts').select('id,quiz_id,score,total,answers,created_at').eq('user_id',uid));
+}
