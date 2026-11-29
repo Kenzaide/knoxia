@@ -506,7 +506,7 @@ function HubSummary(){
 }
 function NestedBack(){
  const {pathname:p}=useLocation();
- if(p==='/quizzes/ai'||p.startsWith('/quizzes/ai/'))return null;
+ if(p==='/reviewers/create'||p==='/materials/upload'||p.startsWith('/flashcards/')||p.startsWith('/quizzes/')||p.startsWith('/challenges/'))return null;
  const rules=[[/^\/materials\//,'/materials','My Materials'],[/^\/reviewers\//,'/reviewers','My Reviewers'],[/^\/flashcards\//,'/flashcards','Flashcards'],[/^\/quizzes\/attempts\//,'/quizzes/attempts','Quiz History'],[/^\/quizzes\/(?!ai$|attempts$)/,'/quizzes/ai','AI Quizzes'],[/^\/study-rooms\//,'/study-community?tab=rooms','Community'],[/^\/challenges\//,'/challenges','Challenges']];
  const match=rules.find(([pattern])=>pattern.test(p));if(!match)return null;
  if(p.endsWith('/study')&&p.startsWith('/flashcards/'))return <Link className="patch52-back" to={p.slice(0,-6)}>← Back to deck</Link>;

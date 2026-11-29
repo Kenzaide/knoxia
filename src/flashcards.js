@@ -201,15 +201,16 @@ export function useDeckLibrary() {
       setDecks(snapshot.current);
       return deck.id;
     },
-    details(id, { title, subject }) {
-      if (!cleanDeckTitle(title)) return false;
-      const next = patch(id, d => ({ ...d, title: cleanDeckTitle(title), subject: cleanLine(subject, MAX_SUBJECT) }));
-      if (next) write(async () => {
-        const { error } = await supabase.from('flashcard_decks')
-          .update({ title: next.title, subject: next.subject }).eq('id', id).eq('owner_id', owner);
-        if (error) throw error;
+    async details(id, { title, subject }) {
+      if (!cleanDeckTitle(title) || !snapshot.current.some(d=>d.id===id)) return false;
+      if (!owner || !supabase) throw new Error('Please sign in again.');
+      const fields={title:cleanDeckTitle(title),subject:cleanLine(subject,MAX_SUBJECT)};
+      await write(async () => {
+        const {error}=await supabase.from('flashcard_decks').update(fields).eq('id',id).eq('owner_id',owner).select('id').single();
+        if(error) throw error;
+        patch(id,d=>({...d,...fields}));
       });
-      return !!next;
+      return true;
     },
     remove(id) {
       snapshot.current = snapshot.current.filter(d => d.id !== id); setDecks(snapshot.current);

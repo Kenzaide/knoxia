@@ -102,7 +102,7 @@ export default function MaterialLibrary() {
 
   return <>
     <SectionTitle title="My Materials" subtitle={`${items.length} ${items.length === 1 ? 'file' : 'files'} · ${subjects.length} ${subjects.length === 1 ? 'subject' : 'subjects'} · ${fmtSize(totalBytes)}`} action={<Button icon={Upload} onClick={() => nav('/materials/upload')}>Upload material</Button>} />
-    {items.length === 0 ? <div className="empty-state"><FolderOpen size={32} /><b>No materials yet</b><p>Upload your first file to get started.</p><Button icon={Upload} onClick={() => nav('/materials/upload')}>Upload material</Button></div> : <>
+    {items.length === 0 ? <div className="empty-state"><FolderOpen size={32} /><b>No materials yet</b><p>Upload your first file to get started.</p></div> : <>
     <div className="toolbar lib-toolbar" role="search">
       <div className="search-field"><Search size={16} /><input ref={searchRef} type="search" aria-label="Search your materials" placeholder="Search titles, subjects, tags…  ( / )" value={f.q} onChange={(e) => set({ q: e.target.value })} onKeyDown={(e) => { if (e.key === 'Escape' && f.q) set({ q: '' }); }} />{f.q && <button type="button" className="plain-icon" aria-label="Clear search" onClick={() => set({ q: '' })}><X size={16} /></button>}</div>
       <Select className="compact" aria-label="Sort materials" value={sort} onChange={(e) => set({ sort: e.target.value })}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>

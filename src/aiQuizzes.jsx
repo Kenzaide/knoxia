@@ -188,7 +188,7 @@ export default function AIQuizzes() {
 
     {/* ===== All AI quizzes ===== */}
     {!loading && isList && (quizzes.length === 0
-      ? <div className="panel empty-state aiq-empty"><BookOpen size={32} /><b>No AI quizzes yet</b><p>Generate your first quiz from an uploaded material or pasted notes.</p><Link className="btn primary" to="/quizzes/ai/new"><Sparkles size={16} />Generate a quiz</Link></div>
+      ? <div className="panel empty-state aiq-empty"><BookOpen size={32} /><b>No AI quizzes yet</b><p>Generate your first quiz from an uploaded material or pasted notes.</p></div>
       : <div className="aiq-grid">{quizzes.map((q) => <article className="material-card aiq-card" key={q.id}>
         <div className="aiq-card-icon"><Sparkles size={18} /></div>
         <h3>{q.title}</h3>

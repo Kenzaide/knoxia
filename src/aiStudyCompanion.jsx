@@ -107,7 +107,7 @@ export default function AIStudyCompanion() {
     <div className="chat-header">
      <KnowlAvatar pose={busy ? 'think' : 'happy'} size={40}/>
      <div><b>Knowl · KNOXIA Companion</b><small><i/> {busy ? 'Thinking…' : 'Ready to help'}</small></div>
-     <button className="plain-icon" type="button" title="New conversation" aria-label="New conversation" onClick={newChat} disabled={busy}><Plus size={19}/></button>
+     
     </div>
     <div className="chat-messages" aria-live="polite" style={{minHeight:220, height:'clamp(220px, 48dvh, 520px)', overflowY:'auto'}}>
      {!messages.length && <div className="message assistant"><KnowlAvatar pose="default" size={30} className="mini"/><div className="bubble">Hoot! I'm Knowl, your KNOXIA Study Companion. Ask me about your uploaded materials or a topic you'd like to understand!</div></div>}
