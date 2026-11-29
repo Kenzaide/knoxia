@@ -13,7 +13,7 @@ import { local } from './storage.js';
 import { useProfile, emailKey } from './accounts.js';
 import { useAuth } from './session.js';
 import { supabase } from './lib/supabase.js';
-import { KEYS, NOTES } from './data.js';
+import { KEYS } from './data.js';
 import { getFriendRequests, requestFriendship, acceptFriendship, declineFriendship, cancelFriendshipRequest, removeAcceptedFriendship } from './lib/friendsApi.js';
 import {
   relation, friendsOf, incomingOf, outgoingOf,
@@ -127,7 +127,7 @@ export function useIncomingCount() {
 const noteKey = (email) => `${KEYS.notes}::${emailKey(email)}`;
 function notesOf(email) {
   const key = noteKey(email);
-  return local.getRaw(key) !== null ? local.get(key, NONE, isList) : local.get(KEYS.notes, NOTES, isList); // same fallback as userData
+  return local.get(key, NONE, Array.isArray);
 }
 export function addNote(email, note) {
   if (!email) return; const list = notesOf(email); if (list.some((n) => n.id === note.id)) return;
