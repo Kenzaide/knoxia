@@ -49,7 +49,14 @@ export async function validateFile(file) {
 /** "ai, notes,  AI" -> ['ai', 'notes'] (max 8 tags, 24 characters each, no duplicates). */
 export const parseTags = (s) => [...new Set(String(s || '').split(',').map((x) => x.trim().slice(0, 24)).filter(Boolean).map((x) => x.toLowerCase()))].slice(0, 8);
 
-export const toast = (msg) => window.dispatchEvent(new CustomEvent('knoxia-toast', { detail: msg }));
+export const toast = (msg, type='success') => window.dispatchEvent(new CustomEvent('knoxia-toast', { detail: {message:msg,type} }));
+export function errorToast(error, message='Something went wrong. Please try again.') {
+ console.error('KNOXIA:',error);
+ toast(message,'error');
+}
+export function useErrorToast(error,message) {
+ useEffect(()=>{if(error)errorToast(error,message)},[error,message]);
+}
 
 // Kept so main.jsx needn't change: the library now lives in shared storage (storage.js), not in this provider.
 export const MaterialsProvider = ({ children }) => children;
