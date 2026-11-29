@@ -215,7 +215,7 @@ export default function AIQuizzes() {
         </div>
       </article>)}</div>)}
 
-    {isList&&<section className="panel"><div className="head-actions"><h3>Practice quizzes</h3><Link to="/quizzes/create">Create practice quiz</Link></div>{practice.items?.map(q=><p key={q.id}><Link to={'/quizzes/'+q.id+'/take'}>{q.title}</Link></p>)}</section>}
+    {isList&&<section className="panel"><div className="aiq-practice-heading"><h3>Practice quizzes</h3><Link className="btn outline" to="/quizzes/create"><Plus size={16}/>Create practice quiz</Link></div>{practice.items?.map(q=><p key={q.id}><Link to={'/quizzes/'+q.id+'/take'}>{q.title}</Link></p>)}</section>}
     {/* ===== Generator ===== */}
     {isNew && <>
       <form className="panel aiq-form" onSubmit={generate}>
