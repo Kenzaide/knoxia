@@ -9,6 +9,7 @@ import { useNotes, usePlan } from './data.js';
 import { authPage } from './auth.jsx';
 import { Knowl, KnowlAvatar } from './knowl.jsx';
 import { ThemeToggle } from './theme.jsx';
+import TopSearch from './globalSearch.jsx';
 import { useAuth, accessFor, normalizePath, safeRedirect } from './session.js';
 import { useProfile, profileByUsername, useAccounts, buildProfile, YEARS } from './accounts.js';
 import { UserAvatar, ProfileHeader, ProfileDetails } from './profile.jsx';
@@ -95,14 +96,14 @@ const adminNav = [
 const titleMap = {
   '/study-community':'Study Community','/study-hub':'Study Hub',
   '/dashboard':'Dashboard','/materials':'My Materials','/materials/upload':'Upload Materials',
-  '/reviewers':'My Reviewers','/reviewers/create':'Create AI Reviewer','/study-companion':'Knowl · Study Companion',
-  '/flashcards':'Flashcard Library','/quizzes/create':'Create Quiz','/quizzes/ai':'AI Quizzes','/quizzes/ai/new':'Generate AI Quiz','/quizzes/attempts':'Quiz History','/feed':'Learning Feed',
-  '/friends':'Friends','/study-rooms':'Study Rooms','/challenges':'Quiz Challenges',
+  '/reviewers':'My Reviewers','/reviewers/create':'Create AI Reviewer','/study-companion':'Knowl, your Study Companion',
+  '/flashcards':'Flashcard Library','/quizzes/create':'Create Quiz','/quizzes/ai':'AI Quizzes','/quizzes/ai/new':'Generate an AI quiz','/quizzes/attempts':'Quiz History','/feed':'Learning Feed',
+  '/friends':'Friends','/study-rooms':'Study Rooms','/challenges':'Friend Challenges','/challenges/leaderboard':'Challenge leaderboard',
   '/progress':'Study Progress','/leaderboards':'Leaderboards','/achievements':'Achievements & Badges','/analytics':'Learning Analytics',
   '/missions':'Challenges & Missions','/streaks':'Study Streaks',
   '/study-planner':'Study Planner','/study-calendar':'Study Calendar','/settings':'Settings','/notifications':'Notifications',
-  '/admin/dashboard':'Admin Dashboard','/admin/users':'User Management','/admin/moderation':'Content Moderation',
-  '/admin/logs':'Activity Logs','/admin/analytics':'Platform Analytics'
+  '/admin/dashboard':'Platform overview','/admin/users':'User management','/admin/moderation':'Content moderation',
+  '/admin/logs':'Reports & audit logs','/admin/analytics':'Platform analytics'
 };
 function Logo({small=false}) { return <div className="brand"><img className={`brand-logo${small?' small':''}`} src="/logo.png" alt={small?'KNOXIA':''} width={small?28:36} height={small?28:36}/>{!small && <span>KNOXIA</span>}</div>; }
 function Avatar({initials='KP',size='md',online=false,src=''}) { return <div className={`avatar ${size}`}>{src?<img src={src} alt=""/>:initials}{online&&<i/>}</div>; }
@@ -128,7 +129,7 @@ function Sidebar({admin=false,close}) {
   // Navigate and clear the session in the same event so the login page shows the "logged out" notice, not a redirect.
   const signOut=()=>{close&&close(); nav('/login',{replace:true,state:{notice:'logged-out'}}); logout()};
   return <aside className="sidebar">
-    <div className="sidebar-top"><Link to={admin?"/admin/dashboard":"/dashboard"} onClick={close} aria-label="KNOXIA dashboard"><Logo/></Link><button className="mobile-close" onClick={close}><X size={18}/></button></div>
+    <div className="sidebar-top"><Link to={admin?"/admin/dashboard":"/dashboard"} onClick={close} aria-label="KNOXIA dashboard"><Logo/></Link><button type="button" className="mobile-close" aria-label="Close navigation menu" onClick={close}><X size={18}/></button></div>
     
     <nav className="side-nav">
       {!admin ? navGroups.map(group=><NavigationGroup key={group.label} group={group} close={close} requests={requests}/>) :
@@ -187,9 +188,8 @@ function NotificationBell() {
     </div>}
   </div>;
 }
-function Topbar({title,admin=false,onMenu}) {
-  const [search,setSearch]=useState('');
-  return <header className="topbar"><div className="top-left"><button className="menu-btn" onClick={onMenu}><Menu size={20}/></button><div className="crumb"><b>{title}</b></div></div><div className="top-actions"><Clock/><div className="top-search"><Search size={16}/><input placeholder="Search anything..." value={search} onChange={e=>setSearch(e.target.value)}/></div><ThemeToggle/><NotificationBell/><div className="top-divider"/>{admin?<Avatar initials="AD" size="sm"/>:<NavLink viewTransition to="/profile" className="top-avatar" aria-label="View your profile"><UserAvatar size="sm"/></NavLink>}</div></header>;
+function Topbar({admin=false,menuOpen=false,onMenu}) {
+  return <header className="topbar"><div className="top-left"><button type="button" className="menu-btn" aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="mobile-sidebar" onClick={onMenu}><Menu size={20}/></button><TopSearch admin={admin}/></div><div className="top-actions"><Clock/><ThemeToggle/><NotificationBell/><div className="top-divider"/>{admin?<Avatar initials="AD" size="sm"/>:<NavLink viewTransition to="/profile" className="top-avatar" aria-label="View your profile"><UserAvatar size="sm"/></NavLink>}</div></header>;
 }
 function Shell({children,admin=false,title}) {
   const {user}=useAuth();
@@ -197,7 +197,7 @@ function Shell({children,admin=false,title}) {
   const [open,setOpen]=useState(false); const {pathname}=useLocation();
   useEffect(()=>{setOpen(false)},[pathname]);
   useEffect(()=>{ if(!open)return; const k=e=>{if(e.key==='Escape')setOpen(false)}; document.addEventListener('keydown',k); return()=>document.removeEventListener('keydown',k); },[open]);
-  return <div className="app-shell"><Sidebar admin={admin} close={()=>setOpen(false)}/>{open&&<div className="mobile-shade" onClick={()=>setOpen(false)}/>}<div className={`mobile-sidebar ${open?'show':''}`}><Sidebar admin={admin} close={()=>setOpen(false)}/></div><main className="main-area"><Topbar title={title} admin={admin} onMenu={()=>setOpen(true)}/><GlobalFocusProvider key={user?.id || 'guest'}><div className="page-content" tabIndex={-1}>{children}</div><Toaster/></GlobalFocusProvider></main></div>;
+  return <div className="app-shell"><Sidebar admin={admin} close={()=>setOpen(false)}/>{open&&<div className="mobile-shade" onClick={()=>setOpen(false)}/>}<div id="mobile-sidebar" ref={el=>{if(el)el.inert=!open}} className={`mobile-sidebar ${open?'show':''}`}><Sidebar admin={admin} close={()=>setOpen(false)}/></div><main className="main-area"><Topbar admin={admin} menuOpen={open} onMenu={()=>setOpen(true)}/><GlobalFocusProvider key={user?.id || 'guest'}><div className="page-content" tabIndex={-1}>{children}</div><Toaster/></GlobalFocusProvider></main></div>;
 }
 
 const TIPS=[
@@ -401,11 +401,11 @@ function pageTitle(path) {
   if (path.startsWith('/materials/')) return 'Material Details';
   if (path.startsWith('/profile')) return 'Profile';
   if (path.startsWith('/reviewers/')) return 'Reviewer Details / Editor';
-  if (path.startsWith('/flashcards/')) return path.endsWith('/study') ? 'Flashcard Study Session' : 'Edit Deck';
-  if (path.startsWith('/quizzes/ai/')) return path.includes('/results/') ? 'AI Quiz Results' : path.includes('/retake/') ? 'Retake Missed Questions' : 'AI Quiz Session';
-  if (path.startsWith('/quizzes/')) return path.endsWith('/missed') ? 'Retake Missed Questions' : path.includes('/attempts/') ? 'Quiz Results / Review' : path.endsWith('/edit') ? 'Edit Quiz' : 'Take Quiz';
+  if (path.startsWith('/flashcards/')) return path.endsWith('/study') ? 'Flashcard Study Session' : 'Edit deck';
+  if (path.startsWith('/quizzes/ai/')) return path.includes('/results/') ? 'AI Quiz Results' : path.includes('/retake/') ? 'Retake missed questions' : 'AI Quiz Session';
+  if (path.startsWith('/quizzes/')) return path.endsWith('/missed') ? 'Retake Missed Questions' : path.includes('/attempts/') ? 'Quiz Results / Review' : path.endsWith('/edit') ? 'Edit quiz' : 'Take Quiz';
   if (path.startsWith('/study-rooms/')) return path.includes('/quiz/') ? 'Group Quiz' : 'Study Room Details';
-  if (path.startsWith('/challenges/')) return 'Challenge Game / Quiz Battle';
+  if (path.startsWith('/challenges/')) return 'Friend Challenge';
   return 'KNOXIA';
 }
 
